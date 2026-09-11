@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>snow-fx demo</title>
+	<style>
+		:root {
+			--bg: #0b1420;
+			--bg-2: #16283c;
+			--panel: rgba(10, 20, 32, 0.5);
+			--line: rgba(255, 255, 255, 0.15);
+			--text: rgba(255, 255, 255, 0.9);
+			--muted: rgba(255, 255, 255, 0.5);
+			--accent: #7fd4ff;
+		}
+
+		* {
+			box-sizing: border-box;
+		}
+
+		html {
+			min-height: 100%;
+			background: linear-gradient(170deg, var(--bg) 0%, var(--bg-2) 55%, #24425e 100%) no-repeat;
+		}
+
+		body {
+			margin: 0;
+			min-height: 100vh;
+			font-family: system-ui, sans-serif;
+			color: var(--text);
+		}
+
+		header {
+			max-width: 900px;
+			margin: 0 auto;
+			padding: 70px 24px 30px;
+			text-align: center;
+		}
+
+		h1 {
+			margin: 0 0 8px;
+			font-size: 44px;
+			letter-spacing: -0.5px;
+		}
+
+		header p {
+			margin: 0 auto;
+			max-width: 620px;
+			color: var(--muted);
+			line-height: 1.6;
+		}
+
+		.links {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: center;
+			gap: 8px;
+			margin-top: 18px;
+		}
+
+		.links a {
+			padding: 6px 14px;
+			border: 1px solid var(--line);
+			border-radius: 6px;
+			color: var(--text);
+			font-size: 13px;
+			text-decoration: none;
+		}
+
+		.links a:hover {
+			border-color: var(--accent);
+			color: var(--accent);
+		}
+
+		.panel {
+			position: fixed;
+			top: 16px;
+			right: 16px;
+			z-index: 9500;
+			width: 300px;
+			max-height: calc(100vh - 32px);
+			overflow-y: auto;
+			padding: 16px;
+			border: 1px solid var(--line);
+			border-radius: 10px;
+			background: var(--panel);
+			backdrop-filter: blur(6px);
+			font-size: 13px;
+		}
+
+		/* Sticky insets sit inside the scroll container's padding, so the top one overshoots it
+		   and the button tucks up under the panel frame like a bookmark tab */
+		.panel > .pinned {
+			position: sticky;
+			top: -20px;
+			z-index: 1;
+			margin: 0 0 10px;
+			background: #182230;
+		}
+
+		.panel h2 {
+			margin: 16px 0 8px;
+			font-size: 11px;
+			font-weight: 600;
+			text-transform: uppercase;
+			letter-spacing: 1px;
+			color: var(--muted);
+		}
+
+		.pinned + h2 {
+			margin-top: 0;
+		}
+
+		.row {
+			display: flex;
+			flex-direction: column;
+			gap: 4px;
+			margin-bottom: 10px;
+		}
+
+		.row label {
+			display: flex;
+			justify-content: space-between;
+			align-items: baseline;
+			color: var(--muted);
+			font-size: 12px;
+		}
+
+		.row label span {
+			color: var(--text);
+			font-variant-numeric: tabular-nums;
+		}
+
+		input[type="range"] {
+			width: 100%;
+			accent-color: var(--accent);
+		}
+
+		#Kind {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 6px;
+			margin-top: 5px;
+		}
+
+		.chip {
+			position: relative;
+			padding: 5px 12px;
+			border: 1px solid var(--line);
+			border-radius: 999px;
+			color: var(--muted);
+			font-size: 12px;
+			cursor: pointer;
+			user-select: none;
+		}
+
+		.chip input {
+			position: absolute;
+			opacity: 0;
+			pointer-events: none;
+		}
+
+		.chip:hover {
+			border-color: var(--accent);
+		}
+
+		.chip:has(input:checked) {
+			border-color: var(--accent);
+			background: rgba(127, 212, 255, 0.15);
+			color: var(--text);
+		}
+
+		.chip:has(input:focus-visible) {
+			outline: 2px solid var(--accent);
+			outline-offset: 2px;
+		}
+
+		.check {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			margin-bottom: 8px;
+			cursor: pointer;
+		}
+
+		.buttons {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 6px;
+		}
+
+		button {
+			padding: 6px 12px;
+			border: 1px solid var(--line);
+			border-radius: 6px;
+			background: rgba(255, 255, 255, 0.05);
+			color: var(--text);
+			font: inherit;
+			font-size: 12px;
+			cursor: pointer;
+		}
+
+		button:hover {
+			border-color: var(--accent);
+			color: var(--accent);
+		}
+
+		select, input[type="color"] {
+			width: 100%;
+			padding: 5px;
+			border: 1px solid var(--line);
+			border-radius: 6px;
+			background: rgba(255, 255, 255, 0.05);
+			color: var(--text);
+			font: inherit;
+			font-size: 12px;
+		}
+
+		main {
+			max-width: 900px;
+			margin: 0 auto;
+			padding: 0 24px 40px;
+		}
+
+		footer {
+			max-width: 900px;
+			margin: 0 auto;
+			padding: 0 24px 120px;
+			color: var(--muted);
+			font-size: 12px;
+			text-align: center;
+		}
+
+		footer a {
+			color: var(--accent);
+		}
+
+		.card {
+			margin-bottom: 20px;
+			padding: 20px;
+			border: 1px solid var(--line);
+			border-radius: 10px;
+			background: #0d1826;
+		}
+
+		.card h3 {
+			margin: 0 0 8px;
+			font-size: 16px;
+		}
+
+		.card p {
+			max-width: 66ch;
+			margin: 0;
+			color: var(--muted);
+			line-height: 1.65;
+		}
+
+		.card p + p {
+			margin-top: 8px;
+		}
+
+		code {
+			padding: 1px 4px;
+			border-radius: 4px;
+			background: rgba(0, 0, 0, 0.35);
+			color: var(--accent);
+			font-size: 12px;
+		}
+
+		.card .buttons {
+			margin-top: 12px;
+		}
+
+		.card ul {
+			margin: 10px 0 0;
+			padding-left: 20px;
+			color: var(--muted);
+			line-height: 1.6;
+		}
+
+		.table-wrap {
+			margin-top: 12px;
+			overflow-x: auto;
+		}
+
+		table {
+			width: 100%;
+			min-width: 640px;
+			border-collapse: collapse;
+			font-size: 13px;
+		}
+
+		th, td {
+			padding: 9px 16px 9px 0;
+			border-bottom: 1px solid var(--line);
+			text-align: left;
+			vertical-align: top;
+			line-height: 1.5;
+		}
+
+		tbody tr:last-child th, tbody tr:last-child td {
+			border-bottom: 0;
+		}
+
+		tbody tr:hover td {
+			background: rgba(255, 255, 255, 0.03);
+		}
+
+		th {
+			position: sticky;
+			top: 0;
+			background: #0d1826;
+			color: var(--muted);
+			font-size: 11px;
+			font-weight: 600;
+			text-transform: uppercase;
+			letter-spacing: 1px;
+			white-space: nowrap;
+		}
+
+		td:first-child {
+			width: 130px;
+			color: var(--text);
+		}
+
+		td.option {
+			width: 150px;
+		}
+
+		td.value {
+			width: 160px;
+		}
+
+		td.option, td.value {
+			font-family: ui-monospace, monospace;
+			font-size: 12px;
+			color: var(--accent);
+		}
+
+		td.value {
+			color: var(--muted);
+		}
+
+		pre {
+			margin: 12px 0 0;
+			padding: 14px 16px;
+			overflow-x: auto;
+			border: 1px solid var(--line);
+			border-radius: 8px;
+			background: rgba(0, 0, 0, 0.35);
+			font-family: ui-monospace, monospace;
+			font-size: 12px;
+			line-height: 1.7;
+		}
+
+		.card pre + p {
+			margin-top: 16px;
+		}
+
+		pre code {
+			padding: 0;
+			background: none;
+			color: var(--text);
+		}
+
+		pre .comment {
+			color: var(--muted);
+		}
+
+
+		.row > label, .check {
+			cursor: help;
+		}
+
+		.check input {
+			cursor: pointer;
+		}
+
+		#ScopedBox {
+			margin-top: 14px;
+			height: 140px;
+			border: 1px dashed var(--accent);
+			border-radius: 10px;
+			background: rgba(0, 0, 0, 0.25);
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			color: var(--muted);
+		}
+
+		#Readout {
+			font-family: ui-monospace, monospace;
+			font-size: 11px;
+			line-height: 1.6;
+			color: var(--accent);
+			white-space: pre;
+		}
+
+		/* The panel is fixed, so the flow needs the gutter reserved or wide cards slide under it */
+		@media (min-width: 781px) {
+			body {
+				padding-right: 332px;
+			}
+		}
+
+		@media (max-width: 780px) {
+			.panel {
+				position: static;
+				width: auto;
+				max-height: none;
+				margin: 0 16px 24px;
+			}
+		}
+	</style>
+</head>
+<body>
+
+<header>
+	<h1>snow-fx</h1>
+	<p>Configurable canvas snowfall for the browser.</p>
+	<p>Flake shapes, depth layers, wind and gusts, pointer interaction.</p>
+	<p>One file, no dependencies.</p>
+	<div class="links">
+		<a href="https://github.com/Alphaproject1998/snow-fx">GitHub</a>
+		<a href="https://www.npmjs.com/package/snow-fx">npm</a>
+		<a href="https://github.com/Alphaproject1998/snow-fx#readme">Option reference</a>
+	</div>
+</header>
+
+<div class="panel">
+	<button class="pinned" data-action="reset">Reset</button>
+
+	<h2>Presets</h2>
+	<div class="buttons" id="PresetButtons"></div>
+
+	<h2>Playback</h2>
+	<div class="buttons">
+		<button data-action="start">Start</button>
+		<button data-action="stop">Stop</button>
+		<button data-action="pause">Pause</button>
+		<button data-action="resume">Resume</button>
+	</div>
+
+	<h2>Volume &amp; motion</h2>
+	<div class="row">
+		<label for="MaxFlakes">Max flakes <span id="MaxFlakesValue"></span></label>
+		<input type="range" id="MaxFlakes" min="20" max="2000" step="10">
+	</div>
+	<div class="row">
+		<label for="Intensity">Intensity <span id="IntensityValue"></span></label>
+		<input type="range" id="Intensity" min="0.1" max="2" step="0.05">
+	</div>
+	<div class="row">
+		<label for="SpeedMin">Speed min <span id="SpeedMinValue"></span></label>
+		<input type="range" id="SpeedMin" min="2" max="300" step="1">
+	</div>
+	<div class="row">
+		<label for="SpeedMax">Speed max <span id="SpeedMaxValue"></span></label>
+		<input type="range" id="SpeedMax" min="5" max="500" step="1">
+	</div>
+	<div class="row">
+		<label for="SizeMin">Size min <span id="SizeMinValue"></span></label>
+		<input type="range" id="SizeMin" min="1" max="20" step="0.5">
+	</div>
+	<div class="row">
+		<label for="SizeMax">Size max <span id="SizeMaxValue"></span></label>
+		<input type="range" id="SizeMax" min="2" max="40" step="0.5">
+	</div>
+	<div class="row">
+		<label for="Direction">Direction <span id="DirectionValue"></span></label>
+		<input type="range" id="Direction" min="90" max="270" step="1">
+	</div>
+	<div class="row">
+		<label for="SwayAmount">Sway <span id="SwayAmountValue"></span></label>
+		<input type="range" id="SwayAmount" min="0" max="80" step="1">
+	</div>
+	<div class="row">
+		<label for="Spin">Spin <span id="SpinValue"></span></label>
+		<input type="range" id="Spin" min="0" max="360" step="5">
+	</div>
+
+	<h2>Wind</h2>
+	<div class="row">
+		<label for="Wind">Base wind <span id="WindValue"></span></label>
+		<input type="range" id="Wind" min="-250" max="250" step="1">
+	</div>
+	<label class="check"><input type="checkbox" id="Gusts"> Gusts</label>
+	<div class="row">
+		<label for="GustStrength">Gust strength <span id="GustStrengthValue"></span></label>
+		<input type="range" id="GustStrength" min="0" max="250" step="5">
+	</div>
+	<label class="check"><input type="checkbox" id="MouseWind"> Mouse wind</label>
+	<div class="row">
+		<label for="MouseMode">Mouse mode</label>
+		<select id="MouseMode">
+			<option value="push">push</option>
+			<option value="bias">bias</option>
+		</select>
+	</div>
+	<div class="row">
+		<label for="MouseStrength">Mouse strength <span id="MouseStrengthValue"></span></label>
+		<input type="range" id="MouseStrength" min="0" max="300" step="5">
+	</div>
+	<div class="row">
+		<label for="MouseRadius">Mouse radius <span id="MouseRadiusValue"></span></label>
+		<input type="range" id="MouseRadius" min="40" max="700" step="10">
+	</div>
+
+	<h2>Look</h2>
+	<div class="row">
+		<label>Flake mix <span id="KindValue"></span></label>
+		<div id="Kind">
+			<label class="chip"><input type="checkbox" value="dot"> dots</label>
+			<label class="chip"><input type="checkbox" value="crystal"> crystals</label>
+			<label class="chip"><input type="checkbox" value="glyph"> glyph ❄</label>
+		</div>
+	</div>
+	<div class="row">
+		<label for="Colour">Colour</label>
+		<input type="color" id="Colour">
+	</div>
+	<div class="row">
+		<label for="Opacity">Max opacity <span id="OpacityValue"></span></label>
+		<input type="range" id="Opacity" min="0.1" max="1" step="0.05">
+	</div>
+	<label class="check"><input type="checkbox" id="Blur"> Depth blur</label>
+	<label class="check"><input type="checkbox" id="BehindContent"> Layer behind content</label>
+
+	<h2>Performance</h2>
+	<div class="row">
+		<label for="Tier">Tier</label>
+		<select id="Tier">
+			<option value="auto">auto</option>
+			<option value="low">low</option>
+			<option value="medium">medium</option>
+			<option value="high">high</option>
+		</select>
+	</div>
+	<label class="check"><input type="checkbox" id="AutoDegrade"> Auto degrade</label>
+	<label class="check"><input type="checkbox" id="PauseWhenHidden"> Pause when tab hidden</label>
+	<label class="check"><input type="checkbox" id="PauseOnBlur"> Pause on window blur</label>
+	<label class="check"><input type="checkbox" id="Debug"> Debug overlay</label>
+
+	<h2>State</h2>
+	<div id="Readout"></div>
+</div>
+
+<main>
+	<div class="card">
+		<h3>Getting started</h3>
+		<p>Drop the file in and call <code>Snow.start()</code>.</p>
+		<p>That is the whole setup, everything else is optional.</p>
+<pre><code>&lt;script src="snow.js"&gt;&lt;/script&gt;
+&lt;script&gt;Snow.start();&lt;/script&gt;</code></pre>
+		<p>Or install it from npm, where it is also served over unpkg:</p>
+<pre><code>npm install snow-fx
+&lt;script src="https://unpkg.com/snow-fx"&gt;&lt;/script&gt;</code></pre>
+	</div>
+
+	<div class="card">
+		<h3>Live config</h3>
+		<p>Every control in the panel writes a real option.</p>
+		<p>Sweep them until it looks right, then take the call below and paste it into your own
+			page.</p>
+		<p>Only what differs from the defaults is listed, so a clean panel gives you a bare call.</p>
+<pre><code id="Snippet"></code></pre>
+		<div class="buttons">
+			<button data-action="copy" id="CopyButton">Copy to clipboard</button>
+		</div>
+	</div>
+
+	<div class="card">
+		<h3>Presets and events</h3>
+		<p>Six presets ship with the library, and the buttons at the top of the panel switch between
+			them live.</p>
+		<p>Register your own with <code>registerPreset()</code>, or move the defaults themselves with
+			<code>setDefaults()</code> so every later <code>start()</code> inherits them.</p>
+<pre><code>Snow.start('blizzard');
+Snow.preset('gentle');
+Snow.registerPreset('mine', {maxFlakes: 250, wind: 40});
+
+Snow.on('tick', ({fps}) => console.log(fps));
+Snow.on('degrade', ({scale}) => console.log('shed to', scale));</code></pre>
+	</div>
+
+	<div class="card">
+		<h3>Pause when hidden</h3>
+		<p>Switch to another tab and come back.</p>
+		<p>The animation loop is cancelled outright while the document is hidden, so a backgrounded
+			tab costs nothing.</p>
+		<p>Watch the fps readout in the panel settle back after you return.</p>
+		<p><code>pauseOnBlur</code> does the same for the window losing focus.</p>
+	</div>
+
+	<div class="card">
+		<h3>Scoped to an element</h3>
+		<p>Snow can be bound to a single element rather than the viewport, with a
+			<code>ResizeObserver</code> keeping the canvas on the box.</p>
+		<p>Unscoping stretches the live field back out, so it fills the viewport straight away rather
+			than at the next recycle.</p>
+		<div id="ScopedBox">scoped snow target</div>
+		<div class="buttons">
+			<button data-action="scope">Scope to box</button>
+			<button data-action="unscope">Back to viewport</button>
+		</div>
+	</div>
+
+	<div class="card">
+		<h3>Auto degrade</h3>
+		<p>Push max flakes past what the machine can hold at the target framerate and the governor
+			sheds flakes until it recovers, then creeps them back.</p>
+		<p>The debug overlay shows the current scale, and a <code>degrade</code> event fires each time
+			it moves.</p>
+		<p>Set <code>tier</code> by hand to skip the detection entirely.</p>
+	</div>
+
+	<div class="card">
+		<h3>Option reference</h3>
+		<p>Every control in the panel, the option it writes, and the value it starts on.</p>
+		<p>The same text sits on each control as a tooltip.</p>
+		<p>The full list, including the options with no control here, is in the README.</p>
+		<div class="table-wrap">
+			<table>
+				<thead>
+				<tr>
+					<th>Control</th>
+					<th>Option</th>
+					<th>Default</th>
+					<th>What it does</th>
+				</tr>
+				</thead>
+				<tbody id="OptionTable"></tbody>
+			</table>
+		</div>
+	</div>
+</main>
+
+<footer>
+	snow-fx is MIT licensed. Built by <a href="https://github.com/Alphaproject1998">Alphaproject / Jack Briggs</a>.
+</footer>
+
+<script src="snow.js"></script>
+<script>
+	const controls = {
+		MaxFlakes: {opt: 'maxFlakes', format: v => v},
+		Intensity: {opt: 'intensity', format: v => v.toFixed(2)},
+		SpeedMin: {format: v => `${v}px/s`, apply: v => ({speed: [v, Math.max(v + 1, Snow.get('speed')[1])]})},
+		SpeedMax: {format: v => `${v}px/s`, apply: v => ({speed: [Math.min(v - 1, Snow.get('speed')[0]), v]})},
+		SizeMin: {format: v => `${v}px`, apply: v => ({size: [v, Math.max(v + 0.5, Snow.get('size')[1])]})},
+		SizeMax: {format: v => `${v}px`, apply: v => ({size: [Math.min(v - 0.5, Snow.get('size')[0]), v]})},
+		Direction: {opt: 'direction', format: v => `${v}°`},
+		SwayAmount: {format: v => `${v}px`, apply: v => ({sway: {amount: [v * 0.3, v]}})},
+		Spin: {format: v => `${v}°/s`, apply: v => ({spin: [-v, v]})},
+		Wind: {opt: 'wind', format: v => `${v}px/s`},
+		GustStrength: {format: v => v, apply: v => ({gusts: {strength: v}})},
+		MouseStrength: {format: v => v, apply: v => ({mouseWind: {strength: v}})},
+		MouseRadius: {format: v => `${v}px`, apply: v => ({mouseWind: {radius: v}})},
+		Opacity: {format: v => v.toFixed(2), apply: v => ({opacity: [Math.min(0.3, v * 0.4), v]})},
+	};
+
+	const checks = {
+		Gusts: v => ({gusts: {enabled: v}}),
+		MouseWind: v => ({mouseWind: {enabled: v}}),
+		Blur: v => ({blur: v}),
+		BehindContent: v => ({behindContent: v}),
+		AutoDegrade: v => ({autoDegrade: v}),
+		PauseWhenHidden: v => ({pauseWhenHidden: v}),
+		PauseOnBlur: v => ({pauseOnBlur: v}),
+		Debug: v => ({debug: v}),
+	};
+
+	const help = {
+		MaxFlakes: ['maxFlakes', 'Pool size, allocated once at start. The ceiling on both flakes and memory.'],
+		Intensity: ['intensity', 'Multiplier on max flakes. Changes the live count without reallocating, so it is the cheap knob.'],
+		SpeedMin: ['speed', 'Slowest fall speed in px/sec. Each flake picks its own between min and max.'],
+		SpeedMax: ['speed', 'Fastest fall speed in px/sec.'],
+		SizeMin: ['size', 'Smallest flake diameter in px, before the depth band scales it down.'],
+		SizeMax: ['size', 'Largest flake diameter in px.'],
+		Direction: ['direction', 'Fall angle in degrees: 180 straight down, 90 right, 270 left. Flakes wrap sideways so angled snow leaves no bare wedge.'],
+		SwayAmount: ['sway', 'How far a flake wanders either side of its fall line, in px.'],
+		Spin: ['spin', 'Rotation in deg/sec, each flake picking a direction. Dots never rotate, so this does nothing on a dots-only mix.'],
+		Wind: ['wind', 'Constant sideways push in px/sec, on top of the fall direction.'],
+		Gusts: ['gusts.enabled', 'Random gusts that ease in and back out over a few seconds.'],
+		GustStrength: ['gusts.strength', 'Peak px/sec a gust adds to the wind.'],
+		MouseWind: ['mouseWind.enabled', 'Lets the pointer move the snow.'],
+		MouseMode: ['mouseWind.mode', 'push shoves nearby flakes with the pointer velocity. bias turns pointer position into a wind across the whole field.'],
+		MouseStrength: ['mouseWind.strength', 'How hard the pointer pushes or biases.'],
+		MouseRadius: ['mouseWind.radius', 'Reach of push mode in px. Bias ignores it.'],
+		Kind: ['kinds', 'Which sprites are allowed, weighted evenly. Untick the lot and it wraps back round to all of them. Every type costs the same per frame, they all come off one atlas.'],
+		Colour: ['colour', 'Flake colour. A kind can override it for itself.'],
+		Opacity: ['opacity', 'Alpha of the nearest flakes. The depth bands fade back from it.'],
+		Blur: ['blur', 'Pre-blurs the far bands sprites so distance reads as depth. Costs atlas memory, not frame time.'],
+		BehindContent: ['behindContent', 'Adds a second canvas at a negative z-index and moves the far bands into it, so background snow falls behind the page and foreground snow in front.'],
+		Tier: ['tier', 'Quality tier. auto reads the device; the lower tiers cap flake count and pixel ratio.'],
+		AutoDegrade: ['autoDegrade', 'Sheds flakes when fps sits under target and restores them once it recovers.'],
+		PauseWhenHidden: ['pauseWhenHidden', 'Cancels the loop outright while the tab is hidden.'],
+		PauseOnBlur: ['pauseOnBlur', 'Same, but for the window losing focus.'],
+		Debug: ['debug', 'Overlay with fps, live flake count and the degrade scale.'],
+	};
+
+	const kindBoxes = document.querySelectorAll('#Kind input');
+	const factoryDefaults = structuredClone(Snow.get());
+
+	// JSON.stringify quotes every key and drops the spaces, which leaves the table column breaking mid-token.
+	// This prints the same values the way they are written in the docs
+	function optionValue(path) {
+		const value = path.split('.').reduce((node, key) => node[key], Snow.get());
+		return literal(value);
+	}
+
+	function literal(value) {
+		if (typeof value === 'string') return `'${value}'`;
+		if (Array.isArray(value)) return `[${value.map(literal).join(', ')}]`;
+		if (value && typeof value === 'object') {
+			return `{${Object.entries(value).map(([key, inner]) => `${key}: ${literal(inner)}`).join(', ')}}`;
+		}
+		return String(value);
+	}
+
+	function buildReference() {
+		const body = document.getElementById('OptionTable');
+		for (const id in help) {
+			const [option, text] = help[id];
+			const input = document.getElementById(id);
+			const label = input.closest('.row, .check');
+			const name = label.querySelector(':scope > label') ?? label;
+			label.title = text;
+
+			const row = document.createElement('tr');
+			const cells = [name.textContent.trim(), option, optionValue(option), text];
+			cells.forEach((content, index) => {
+				const cell = document.createElement('td');
+				if (index === 1) cell.className = 'option';
+				if (index === 2) cell.className = 'value';
+				cell.textContent = content;
+				row.appendChild(cell);
+			});
+			body.appendChild(row);
+		}
+	}
+
+	function changedOptions() {
+		const current = Snow.get();
+		const changed = {};
+		for (const key in current) {
+			if (JSON.stringify(current[key]) !== JSON.stringify(factoryDefaults[key])) changed[key] = current[key];
+		}
+		delete changed.debug;
+		delete changed.bounds;
+		return changed;
+	}
+
+	function syncSnippet() {
+		const changed = changedOptions();
+		const keys = Object.keys(changed);
+		if (!keys.length) {
+			document.getElementById('Snippet').textContent = 'Snow.start();';
+			return;
+		}
+
+		const lines = keys.map(key => `\t${key}: ${literal(changed[key])},`);
+		document.getElementById('Snippet').textContent = `Snow.start({\n${lines.join('\n')}\n});`;
+	}
+
+	function syncKinds() {
+		const types = Snow.get('kinds').map(kind => kind.type);
+		for (const box of kindBoxes) box.checked = types.includes(box.value);
+		document.getElementById('KindValue').textContent = `${types.length} of ${kindBoxes.length}`;
+	}
+
+	function syncPanel() {
+		const opts = Snow.get();
+		const values = {
+			MaxFlakes: opts.maxFlakes,
+			Intensity: opts.intensity,
+			SpeedMin: opts.speed[0],
+			SpeedMax: opts.speed[1],
+			SizeMin: opts.size[0],
+			SizeMax: opts.size[1],
+			Direction: opts.direction,
+			SwayAmount: opts.sway.amount[1],
+			Spin: Math.abs(opts.spin[1]),
+			Wind: opts.wind,
+			GustStrength: opts.gusts.strength,
+			MouseStrength: opts.mouseWind.strength,
+			MouseRadius: opts.mouseWind.radius,
+			Opacity: opts.opacity[1],
+		};
+
+		for (const id in controls) {
+			const input = document.getElementById(id);
+			input.value = values[id];
+			document.getElementById(`${id}Value`).textContent = controls[id].format(Number(input.value));
+		}
+
+		document.getElementById('Gusts').checked = opts.gusts.enabled;
+		document.getElementById('MouseWind').checked = opts.mouseWind.enabled;
+		document.getElementById('Blur').checked = opts.blur;
+		document.getElementById('BehindContent').checked = opts.behindContent;
+		document.getElementById('AutoDegrade').checked = opts.autoDegrade;
+		document.getElementById('PauseWhenHidden').checked = opts.pauseWhenHidden;
+		document.getElementById('PauseOnBlur').checked = opts.pauseOnBlur;
+		document.getElementById('Debug').checked = opts.debug;
+		syncKinds();
+		syncSnippet();
+		document.getElementById('MouseMode').value = opts.mouseWind.mode;
+		document.getElementById('Tier').value = opts.tier;
+		document.getElementById('Colour').value = opts.colour;
+	}
+
+	for (const id in controls) {
+		const control = controls[id];
+		document.getElementById(id).addEventListener('input', e => {
+			const value = Number(e.target.value);
+			document.getElementById(`${id}Value`).textContent = control.format(value);
+			Snow.set(control.apply ? control.apply(value) : {[control.opt]: value});
+			syncSnippet();
+		});
+	}
+
+	for (const id in checks) {
+		document.getElementById(id).addEventListener('change', e => {
+			Snow.set(checks[id](e.target.checked));
+			syncSnippet();
+		});
+	}
+
+	document.getElementById('Kind').addEventListener('change', () => {
+		const chosen = [...kindBoxes].filter(box => box.checked).map(box => box.value);
+		const types = chosen.length ? chosen : [...kindBoxes].map(box => box.value);
+		Snow.set({kinds: types.map(type => ({type, weight: 1}))});
+		syncKinds();
+		syncSnippet();
+	});
+	document.getElementById('Colour').addEventListener('input', e => {
+		Snow.set({colour: e.target.value});
+		syncSnippet();
+	});
+	document.getElementById('MouseMode').addEventListener('change', e => {
+		Snow.set({mouseWind: {mode: e.target.value}});
+		syncSnippet();
+	});
+	document.getElementById('Tier').addEventListener('change', e => {
+		Snow.set({tier: e.target.value});
+		syncSnippet();
+	});
+
+	const presetButtons = document.getElementById('PresetButtons');
+	for (const name of Snow.presets) {
+		const button = document.createElement('button');
+		button.textContent = name;
+		button.addEventListener('click', () => {
+			Snow.preset(name);
+			syncPanel();
+		});
+		presetButtons.appendChild(button);
+	}
+
+	const actions = {
+		start: () => Snow.start(),
+		stop: () => Snow.stop(),
+		pause: () => Snow.pause(),
+		resume: () => Snow.resume(),
+		reset: () => {
+			Snow.reset();
+			Snow.set({debug: true});
+			syncPanel();
+		},
+		scope: () => Snow.set({bounds: '#ScopedBox'}),
+		unscope: () => Snow.set({bounds: null}),
+		copy: async () => {
+			const button = document.getElementById('CopyButton');
+			try {
+				await navigator.clipboard.writeText(document.getElementById('Snippet').textContent);
+				button.textContent = 'Copied';
+			} catch {
+				button.textContent = 'Clipboard blocked, select it by hand';
+			}
+			setTimeout(() => button.textContent = 'Copy to clipboard', 2000);
+		},
+	};
+
+	document.querySelectorAll('[data-action]').forEach(button => {
+		button.addEventListener('click', () => actions[button.dataset.action]());
+	});
+
+	buildReference();
+	Snow.start({debug: true});
+	syncPanel();
+
+	setInterval(() => {
+		const s = Snow.state();
+		document.getElementById('Readout').textContent = [
+			`running   ${s.running}`,
+			`paused    ${s.paused}`,
+			`tier      ${s.tier}`,
+			`fps       ${s.fps.toFixed(1)}`,
+			`flakes    ${s.flakes} / ${s.requested}`,
+			`degrade   ${(s.degradeScale * 100).toFixed(0)}%`,
+			`wind      ${s.wind.toFixed(1)}`,
+		].join('\n');
+	}, 500);
+</script>
+
+</body>
+</html>

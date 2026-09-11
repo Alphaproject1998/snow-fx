@@ -1,0 +1,286 @@
+/*
+ * Stubs just enough DOM and canvas to drive real frames,
+ * because the parts worth checking (pool, governor, lifecycle) only misbehave while the loop is running.
+ * Run with: node test.js
+ */
+const assert = require('assert');
+
+let drawCalls = 0;
+let now = 0;
+let rafQueue = [];
+let rafId = 0;
+const byId = {};
+const bodyChildren = [];
+
+function makeContext() {
+	const ctx = {
+		save() {}, restore() {}, translate() {}, setTransform() {},
+		clearRect() {}, fillRect() {}, fillText() {},
+		beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, arc() {}, fill() {},
+		createRadialGradient: () => ({addColorStop() {}}),
+		drawImage(...args) {
+			drawCalls++;
+			if (args.length === 9) drawXs.push(args[5]);
+		},
+	};
+	return ctx;
+}
+
+function makeElement(tag) {
+	const classes = new Set();
+	const el = {
+		tagName: tag,
+		style: {},
+		width: 0,
+		height: 0,
+		children: [],
+		classList: {
+			add: (...names) => names.forEach(n => classes.add(n)),
+			remove: (...names) => names.forEach(n => classes.delete(n)),
+			contains: n => classes.has(n),
+		},
+		set className(value) {
+			classes.clear();
+			value.split(/\s+/).filter(Boolean).forEach(n => classes.add(n));
+		},
+		get className() {
+			return [...classes].join(' ');
+		},
+		set id(value) {
+			el._id = value;
+			byId[value] = el;
+		},
+		get id() {
+			return el._id;
+		},
+		getContext: () => el._ctx ??= makeContext(),
+		getBoundingClientRect: () => ({left: 0, top: 0, width: 1200, height: 800}),
+		appendChild(child) {
+			el.children.push(child);
+			child._parent = el;
+			return child;
+		},
+		remove() {
+			if (!el._parent) return;
+			const list = el._parent.children;
+			const index = list.indexOf(el);
+			if (index > -1) list.splice(index, 1);
+			if (el._id) delete byId[el._id];
+			el._parent = null;
+		},
+	};
+	return el;
+}
+
+const head = makeElement('head');
+const body = makeElement('body');
+const html = makeElement('html');
+body.children = bodyChildren;
+
+let reducedMotion = false;
+const listeners = {};
+
+global.document = {
+	head,
+	body,
+	documentElement: html,
+	hidden: false,
+	createElement: makeElement,
+	getElementById: id => byId[id] ?? null,
+	querySelector: selector => byId[selector.replace('#', '')] ?? null,
+	addEventListener: (name, fn) => (listeners[name] ??= []).push(fn),
+	removeEventListener: (name, fn) => {
+		const list = listeners[name] ?? [];
+		const index = list.indexOf(fn);
+		if (index > -1) list.splice(index, 1);
+	},
+};
+
+html.addEventListener = (name, fn) => global.document.addEventListener(name, fn);
+html.removeEventListener = (name, fn) => global.document.removeEventListener(name, fn);
+
+global.window = {
+	innerWidth: 1200,
+	innerHeight: 800,
+	devicePixelRatio: 2,
+	matchMedia: query => ({matches: query.includes('reduced-motion') ? reducedMotion : false}),
+	addEventListener: global.document.addEventListener,
+	removeEventListener: global.document.removeEventListener,
+};
+
+global.navigator = {deviceMemory: 8, hardwareConcurrency: 12};
+global.performance = {now: () => now};
+global.getComputedStyle = () => ({position: 'static', backgroundColor: 'rgba(0, 0, 0, 0)'});
+global.ResizeObserver = class {
+	observe() {}
+	disconnect() {}
+};
+global.Image = class {
+	set src(value) {
+		this._src = value;
+	}
+};
+global.requestAnimationFrame = fn => {
+	rafQueue.push({id: ++rafId, fn});
+	return rafId;
+};
+global.cancelAnimationFrame = id => {
+	rafQueue = rafQueue.filter(entry => entry.id !== id);
+};
+
+function fire(name) {
+	for (const fn of (listeners[name] ?? []).slice()) fn({});
+}
+
+// The pool is private, so positions are read back off the draw calls the stub sees
+let drawXs = [];
+
+function drawState() {
+	return drawXs;
+}
+
+function resetDrawXs() {
+	drawXs = [];
+}
+
+function frames(count, dtMs = 16) {
+	for (let i = 0; i < count; i++) {
+		if (!rafQueue.length) return i;
+		const batch = rafQueue;
+		rafQueue = [];
+		now += dtMs;
+		for (const entry of batch) entry.fn(now);
+	}
+	return count;
+}
+
+const Snow = require('./snow.js');
+
+Snow.start({maxFlakes: 100, intensity: 1, tier: 'high', fadeIn: 0, fadeOut: 0, autoDegrade: false, debug: false});
+assert.strictEqual(Snow.running, true, 'start should mark the library running');
+assert.strictEqual(Snow.state().flakes, 100, 'pool should match maxFlakes');
+
+drawCalls = 0;
+frames(10);
+assert.strictEqual(drawCalls, 1000, `expected 1000 draws over 10 frames, got ${drawCalls}`);
+
+Snow.set({intensity: 0.5});
+assert.strictEqual(Snow.state().flakes, 50, 'intensity should halve the live count');
+drawCalls = 0;
+frames(4);
+assert.strictEqual(drawCalls, 200, 'draws should follow the new live count');
+
+Snow.set({intensity: 0.1});
+assert.strictEqual(Snow.state().flakes, 10, 'a big drop should shrink the pool, not just the live count');
+drawCalls = 0;
+frames(4);
+assert.strictEqual(drawCalls, 40, 'draws should follow a shrunk pool');
+
+Snow.set({intensity: 0.5});
+assert.strictEqual(Snow.state().flakes, 50, 'the pool should grow back');
+
+Snow.set({direction: 0, wind: 400, spin: [0, 0]});
+drawCalls = 0;
+frames(60);
+assert.strictEqual(drawCalls, 3000, 'inverted direction should keep every flake recycling');
+
+// Growing the box has to stretch the live field:
+// flakes wrap rather than respawning sideways,
+// so without it they stay in a column the width of the old box until each one recycles
+global.window.innerWidth = 600;
+global.window.innerHeight = 400;
+fire('resize');
+frames(2);
+global.window.innerWidth = 1200;
+global.window.innerHeight = 800;
+fire('resize');
+frames(1);
+drawCalls = 0;
+resetDrawXs();
+frames(1);
+assert.strictEqual(drawCalls, Snow.state().flakes, 'every flake should still draw after a resize');
+// Device pixels: 600 css at dpr 2 is the old column, so something has to be past it
+assert.ok(Math.max(...drawState()) > 1200, 'the field should spread into the wider viewport, not sit in the old column');
+
+global.document.hidden = true;
+fire('visibilitychange');
+assert.strictEqual(rafQueue.length, 0, 'hidden document should cancel the frame request');
+global.document.hidden = false;
+fire('visibilitychange');
+assert.ok(rafQueue.length, 'returning to the tab should restart the loop');
+
+Snow.set({pauseOnBlur: true});
+global.document.hasFocus = () => false;
+global.document.hidden = true;
+fire('visibilitychange');
+global.document.hidden = false;
+fire('visibilitychange');
+assert.strictEqual(rafQueue.length, 0, 'visible but unfocused should stay paused under pauseOnBlur');
+global.document.hasFocus = () => true;
+fire('focus');
+assert.ok(rafQueue.length, 'focus should restart the loop');
+Snow.set({pauseOnBlur: false});
+
+Snow.set({autoDegrade: true, targetFps: 50, intensity: 1});
+frames(30, 100);
+const degraded = Snow.state();
+assert.ok(degraded.degradeScale < 1, `governor should shed flakes at 10fps, scale was ${degraded.degradeScale}`);
+assert.ok(degraded.flakes < degraded.requested, 'live count should drop below requested');
+frames(400, 8);
+assert.ok(Snow.state().degradeScale > degraded.degradeScale, 'governor should recover once frames are cheap');
+
+Snow.pause();
+assert.strictEqual(rafQueue.length, 0, 'pause should cancel the frame request');
+Snow.resume();
+assert.ok(rafQueue.length, 'resume should restart the loop');
+
+Snow.stop({fade: false});
+assert.strictEqual(Snow.running, false, 'stop should clear running');
+assert.strictEqual(body.children.length, 0, 'stop should remove every canvas');
+assert.strictEqual(rafQueue.length, 0, 'stop should cancel the frame request');
+
+Snow.start({fadeIn: 0, fadeOut: 0});
+assert.strictEqual(Snow.get('direction'), 0, 'options should survive a stop/start cycle');
+Snow.reset();
+assert.strictEqual(Snow.get('direction'), 180, 'reset should restore defaults');
+Snow.stop({fade: false});
+
+Snow.start({fadeIn: 0, fadeOut: 30});
+Snow.stop();
+Snow.start({fadeIn: 0, fadeOut: 30});
+const canvasCount = body.children.length;
+setTimeout(() => {
+	assert.strictEqual(body.children.length, canvasCount, 'the old fade-out timer must not destroy the new canvases');
+	assert.strictEqual(Snow.running, true, 'the restarted run should still be running');
+	Snow.stop({fade: false});
+
+	reducedMotion = true;
+	let blockedReason = null;
+	Snow.on('blocked', detail => (blockedReason = detail.reason));
+	Snow.start();
+	assert.strictEqual(Snow.running, false, 'reduced motion should block start');
+	assert.strictEqual(blockedReason, 'reduced-motion', 'blocked event should carry the reason');
+	reducedMotion = false;
+
+	for (const name of Snow.presets) {
+		Snow.start({preset: name, fadeIn: 0, fadeOut: 0});
+		drawCalls = 0;
+		frames(3);
+		assert.ok(drawCalls > 0, `preset "${name}" should draw`);
+		Snow.stop({fade: false});
+	}
+
+	Snow.start({
+		fadeIn: 0,
+		fadeOut: 0,
+		kinds: [
+			{type: 'glyph', weight: 1, char: '❅'},
+			{type: 'image', weight: 1, src: 'nope.png'},
+			{type: 'nonsense', weight: 1},
+		],
+	});
+	frames(3);
+	Snow.stop({fade: false});
+
+	console.log('all checks passed');
+}, 80);

@@ -1,0 +1,62 @@
+{
+	"name": "snow-fx",
+	"version": "0.1.0",
+	"description": "Configurable canvas snowfall for the browser: flake shapes, depth layers, wind and gusts, pointer interaction. No dependencies.",
+	"main": "snow.js",
+	"browser": "snow.js",
+	"exports": {
+		".": "./snow.js",
+		"./package.json": "./package.json"
+	},
+	"sideEffects": true,
+	"scripts": {
+		"test": "node test.js"
+	},
+	"unpkg": "snow.js",
+	"files": [
+		"snow.js",
+		"README.md",
+		"LICENSE"
+	],
+	"engines": {
+		"node": ">=14"
+	},
+	"keywords": [
+		"snow",
+		"snowfall",
+		"snowflakes",
+		"winter",
+		"christmas",
+		"particles",
+		"canvas",
+		"snowfall-effect",
+		"no-dependencies",
+		"effect",
+		"animation",
+		"background"
+	],
+	"author": "Jack Briggs",
+	"funding": [
+		{
+			"type": "github",
+			"url": "https://github.com/sponsors/Alphaproject1998"
+		},
+		{
+			"type": "ko_fi",
+			"url": "https://ko-fi.com/alphaproject1998"
+		},
+		{
+			"type": "patreon",
+			"url": "https://www.patreon.com/Alphaproject1998"
+		}
+	],
+	"license": "MIT",
+	"homepage": "https://github.com/Alphaproject1998/snow-fx#readme",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Alphaproject1998/snow-fx.git"
+	},
+	"bugs": {
+		"url": "https://github.com/Alphaproject1998/snow-fx/issues"
+	}
+}
