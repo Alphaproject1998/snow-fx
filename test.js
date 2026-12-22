@@ -250,6 +250,53 @@ assert.strictEqual(Snow.running, false, 'stop should clear running');
 assert.strictEqual(body.children.length, 0, 'stop should remove every canvas');
 assert.strictEqual(rafQueue.length, 0, 'stop should cancel the frame request');
 
+delete require.cache[require.resolve('./snow.js')];
+const Fresh = require('./snow.js');
+const quick = {fadeIn: 0, fadeOut: 0};
+
+Fresh.set({direction: 90});
+Fresh.setDefaults({wind: 77, direction: 45, gusts: {strength: 12}});
+assert.strictEqual(Fresh.get('wind'), 77, 'setDefaults should show up before the first start');
+Fresh.start(quick);
+assert.strictEqual(Fresh.get('wind'), 77, 'setDefaults should reach the next start');
+assert.strictEqual(Fresh.get('direction'), 90, 'a set() before start should still beat the defaults');
+assert.strictEqual(Fresh.get('gusts').strength, 12, 'a default inside a group should reach the next start');
+assert.strictEqual(Fresh.get('gusts').ramp, 2.5, 'and leave the rest of the group alone');
+Fresh.setDefaults({wind: 5});
+Fresh.set({intensity: 0.6});
+assert.strictEqual(Fresh.get('wind'), 77, 'setDefaults should not change a run already going');
+Fresh.stop({fade: false});
+Fresh.start(quick);
+assert.strictEqual(Fresh.get('wind'), 5, 'the run after it should pick the new default up');
+
+Fresh.reset();
+Fresh.setDefaults({wind: 0, direction: 180, gusts: {strength: 50}});
+Fresh.reset();
+Fresh.set({colour: '#ff0000', className: 'mine', mouseWind: {radius: 90}});
+Fresh.start({preset: 'blizzard', opacity: 0.7});
+assert.strictEqual(Fresh.get('direction'), 205, 'a preset in the options should apply while running');
+assert.strictEqual(Fresh.get('opacity'), 0.7, 'options beside a preset should win over it');
+assert.strictEqual(Fresh.get('preset'), undefined, 'the preset name should not end up as an option');
+Fresh.preset('calm');
+assert.strictEqual(Fresh.get('direction'), 180, 'a preset should not keep the last one\'s direction');
+assert.deepStrictEqual(Fresh.get('sway').amount, [24, 80], 'or anything it left inside a group');
+assert.strictEqual(Fresh.get('colour'), '#ff0000', 'a preset should leave what the page set alone');
+assert.strictEqual(Fresh.get('mouseWind').radius, 90, 'and the same inside a group');
+assert.deepStrictEqual(Fresh.get('kinds'), [{type: 'dot', weight: 1}], 'calm is all dots');
+Fresh.preset('blizzard');
+assert.strictEqual(Fresh.get('kinds').length, 2, 'the default mix should come back after a dots preset');
+frames(3);
+Fresh.set({wind: 10});
+assert.strictEqual(Fresh.get('wind'), 10, 'set() after a preset should win');
+Fresh.preset('blizzard');
+assert.strictEqual(Fresh.get('wind'), 180, 'and picking the preset again should put its value back');
+Fresh.start({preset: 'nope', wind: 33});
+assert.strictEqual(Fresh.get('wind'), 33, 'an unknown preset should not lose the options beside it');
+Fresh.reset();
+assert.strictEqual(Fresh.get('colour'), '#f6f5f4', 'reset should clear what was set and the preset with it');
+Fresh.stop({fade: false});
+rafQueue = [];
+
 Snow.start({spin: 0, fadeIn: 0, fadeOut: 0});
 const wrong = {
 	size: [5],

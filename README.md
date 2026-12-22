@@ -70,6 +70,8 @@ Snow.registerPreset('mine', {maxFlakes: 250, wind: 40});
 
 Built in: `calm`, `gentle`, `flurry`, `blizzard`, `dots`, `crystals`.
 
+Picking a preset swaps out the last one. Anything you set yourself stays, unless the new preset has its own value for it.
+
 ## Options
 
 Every range accepts a single number or a `[min, max]` pair. All of them can be changed live with `Snow.set()`.

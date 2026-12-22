@@ -71,7 +71,12 @@ const Snow = (() => {
 	const RANGES = new Set(['speed', 'size', 'spin', 'opacity', 'amount', 'interval']);
 	const CELL = 96;
 
-	let _opts = _merge({}, _defaults);
+	// Kept apart so a preset can be swapped out without taking what the page asked for with it,
+	// and so setDefaults() reaches the next start() without overruling an earlier set()
+	let _base = _merge({}, _defaults);
+	let _look = {};
+	let _chosen = {};
+	let _opts = _merge({}, _base);
 	let _root = null;
 	let _canvases = [];
 	let _dpr = 1;
@@ -140,6 +145,23 @@ const Snow = (() => {
 			}
 		}
 		return target;
+	}
+
+	function _layered() {
+		return _merge(_merge(_merge({}, _base), _look), _chosen);
+	}
+
+	// The newest call wins, so whatever the preset sets stops being the page's own choice
+	function _useLook(name) {
+		_look = _presets[name];
+		_forget(_chosen, _look);
+	}
+
+	function _forget(target, source) {
+		for (const key in source) {
+			if (_isPlain(source[key]) && _isPlain(target[key])) _forget(target[key], source[key]);
+			else delete target[key];
+		}
 	}
 
 	function _range(value, fallback) {
@@ -898,14 +920,19 @@ const Snow = (() => {
 		return clean;
 	}
 
-	function _applyOpts(next, force) {
+	function _applyOpts(next, force, look) {
 		next = _validate(next);
-		const hadCanvases = _canvases.length > 0;
-		const rebuildCanvas = hadCanvases && (force || 'bounds' in next || 'behindContent' in next || 'zIndex' in next || 'behindZIndex' in next || 'className' in next);
-		const rebuildAtlas = 'kinds' in next || 'blur' in next || 'tier' in next
-			|| ('colour' in next && next.colour !== _opts.colour);
+		// A preset moves its own keys, and puts back the ones only the last preset had
+		const touched = look ? {..._look, ..._presets[look], ...next} : next;
+		const previousColour = _opts.colour;
+		if (look) _useLook(look);
+		_merge(_chosen, next);
+		_opts = _layered();
 
-		_merge(_opts, next);
+		const hadCanvases = _canvases.length > 0;
+		const rebuildCanvas = hadCanvases && (force || 'bounds' in touched || 'behindContent' in touched || 'zIndex' in touched || 'behindZIndex' in touched || 'className' in touched);
+		const rebuildAtlas = 'kinds' in touched || 'blur' in touched || 'tier' in touched || _opts.colour !== previousColour;
+
 		_refreshCaps();
 		_wind.base = _opts.wind;
 		_updateDirection();
@@ -913,7 +940,7 @@ const Snow = (() => {
 		_updateRanges();
 
 		if (rebuildAtlas || force) _atlasDirty = true;
-		if (hadCanvases && !rebuildCanvas && ('tier' in next || 'maxDpr' in next)) _resize();
+		if (hadCanvases && !rebuildCanvas && ('tier' in touched || 'maxDpr' in touched)) _resize();
 		if (rebuildCanvas) {
 			_buildCanvases();
 			_show();
@@ -931,14 +958,15 @@ const Snow = (() => {
 			return api;
 		}
 
-		// Deliberately not reset to defaults first, so a set() before start() sticks.
-		const preset = typeof options === 'string' ? options : options.preset;
-		const overrides = typeof options === 'string' ? {} : options;
-		if (preset) {
-			if (!_presets[preset]) _warn(`unknown preset "${preset}"`);
-			else _merge(_opts, _presets[preset]);
+		// _chosen is deliberately not cleared first, so a set() before start() sticks.
+		const {preset: name, ...overrides} = typeof options === 'string' ? {preset: options} : options;
+		_base = _merge({}, _defaults);
+		if (name) {
+			if (!_presets[name]) _warn(`unknown preset "${name}"`);
+			else _useLook(name);
 		}
-		_merge(_opts, _validate(overrides));
+		_merge(_chosen, _validate(overrides));
+		_opts = _layered();
 
 		if (_opts.respectReducedMotion && _reducedMotion()) {
 			_emit('blocked', {reason: 'reduced-motion'});
@@ -1017,8 +1045,10 @@ const Snow = (() => {
 	}
 
 	function set(next = {}) {
-		if (typeof next === 'string') return preset(next);
-		_applyOpts(next);
+		const {preset: name, ...rest} = typeof next === 'string' ? {preset: next} : next;
+		if (name && _presets[name]) return preset(name, rest);
+		if (name) _warn(`unknown preset "${name}"`);
+		_applyOpts(rest);
 		return api;
 	}
 
@@ -1027,7 +1057,10 @@ const Snow = (() => {
 	}
 
 	function reset() {
-		_opts = _merge({}, _defaults);
+		_base = _merge({}, _defaults);
+		_look = {};
+		_chosen = {};
+		_opts = _layered();
 		if (_running) _applyOpts({}, true);
 		return api;
 	}
@@ -1037,8 +1070,9 @@ const Snow = (() => {
 			_warn(`unknown preset "${name}"`);
 			return api;
 		}
-		if (!_running) return start(_merge(_merge({}, _presets[name]), overrides));
-		return set(_merge(_merge({}, _presets[name]), overrides));
+		if (!_running) return start({...overrides, preset: name});
+		_applyOpts(overrides, false, name);
+		return api;
 	}
 
 	function registerPreset(name, options) {
@@ -1048,6 +1082,9 @@ const Snow = (() => {
 
 	function setDefaults(options) {
 		_merge(_defaults, _validate(options));
+		if (_running) return api;
+		_base = _merge({}, _defaults);
+		_opts = _layered();
 		return api;
 	}
 
