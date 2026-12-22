@@ -467,8 +467,8 @@ const Snow = (() => {
 			layer.identity = true;
 		}
 
-		// Assigning width clears a canvas, and a paused field has no loop left to paint it back
-		if (_paused) _draw();
+		// Assigning width clears a canvas, and a field with its loop stopped has nothing left to paint it back
+		if (_running && !_rafId) _draw();
 	}
 
 	function _allocate() {
@@ -750,7 +750,8 @@ const Snow = (() => {
 
 		_step(dt);
 		_draw();
-		_governor(raw);
+		// Browsers throttle a hidden tab to about a frame a second, which would read as load
+		if (!document.hidden) _governor(raw);
 		if (_handlers.tick) _emit('tick', {dt, fps: _perf.fps});
 	}
 
@@ -760,6 +761,10 @@ const Snow = (() => {
 		_rafId = requestAnimationFrame(_frame);
 	}
 
+	function _asleep() {
+		return _opts.pauseWhenHidden && document.hidden;
+	}
+
 	function _loopStop() {
 		if (!_rafId) return;
 		cancelAnimationFrame(_rafId);
@@ -767,8 +772,8 @@ const Snow = (() => {
 	}
 
 	function _onVisibility() {
-		if (!_running || !_opts.pauseWhenHidden) return;
-		if (document.hidden) _loopStop();
+		if (!_running) return;
+		if (_asleep()) _loopStop();
 		// A taskbar thumbnail of a minimised window reports the page visible without focus,
 		// so this has to defer to pauseOnBlur or hovering the preview restarts the loop
 		else if (!_paused && !(_opts.pauseOnBlur && !document.hasFocus())) _loopStart();
@@ -779,7 +784,7 @@ const Snow = (() => {
 	}
 
 	function _onFocus() {
-		if (_running && _opts.pauseOnBlur && !_paused && !document.hidden) _loopStart();
+		if (_running && !_paused && !_asleep()) _loopStart();
 	}
 
 	function _onPointer(e) {
@@ -927,7 +932,7 @@ const Snow = (() => {
 
 		_running = true;
 		_paused = false;
-		_loopStart();
+		if (!_asleep()) _loopStart();
 		_show();
 		_emit('start', {tier: _tier, flakes: _live});
 		return api;
@@ -972,7 +977,7 @@ const Snow = (() => {
 	function resume() {
 		if (!_running || !_paused) return api;
 		_paused = false;
-		if (!document.hidden) _loopStart();
+		if (!_asleep()) _loopStart();
 		_emit('resume', {});
 		return api;
 	}
@@ -1032,7 +1037,7 @@ const Snow = (() => {
 	function state() {
 		return {
 			running: _running,
-			paused: _paused || (_opts.pauseWhenHidden && document.hidden),
+			paused: _paused || _asleep(),
 			tier: _tier,
 			fps: _perf.fps,
 			flakes: _live,
