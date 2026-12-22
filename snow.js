@@ -1,7 +1,7 @@
 /*!
  * snow-fx v0.1.0
  * https://github.com/Alphaproject1998/snow-fx
- * (c) 2026 Alphaproject / Jack Briggs - MIT License
+ * (c) 2026 Jack Briggs (Alphaproject) - MIT License
  */
 const Snow = (() => {
 	'use strict';
@@ -66,6 +66,8 @@ const Snow = (() => {
 		image: {variants: 1, src: null, size: null, speed: null, opacity: null, spin: null},
 	};
 
+	const VERSION = '0.1.0';
+	const MAX_WARNINGS = 20;
 	const CELL = 96;
 
 	let _opts = _merge({}, _defaults);
@@ -109,6 +111,7 @@ const Snow = (() => {
 	let _generation = 0;
 	const _handlers = {};
 	const _cleanups = [];
+	const _warnings = [];
 	let _resizeObserver = null;
 	let _tier = 'high';
 
@@ -165,6 +168,20 @@ const Snow = (() => {
 
 	function _warn(message) {
 		console.warn(`[Snow] ${message}`);
+		_warnings.push(message);
+		if (_warnings.length > MAX_WARNINGS) _warnings.shift();
+	}
+
+	// An element React has rendered points back at itself, and one of those in the options makes JSON.stringify throw
+	function _printable(value, parents = []) {
+		if (!value || typeof value !== 'object') return value;
+		if (value.nodeType) return `<${value.nodeName.toLowerCase()}${value.id ? ` id="${value.id}"` : ''}>`;
+		if (parents.includes(value)) return '[circular]';
+		const inside = [...parents, value];
+		if (typeof value[Symbol.iterator] === 'function') return Array.from(value, entry => _printable(entry, inside));
+		const proto = Object.getPrototypeOf(value);
+		if (proto && proto !== Object.prototype) return `[${value.constructor?.name || 'object'}]`;
+		return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, _printable(entry, inside)]));
 	}
 
 	function _emit(name, detail) {
@@ -1026,6 +1043,19 @@ const Snow = (() => {
 		};
 	}
 
+	function debugInfo() {
+		return {
+			version: VERSION,
+			userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : null,
+			viewport: {width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio || 1},
+			reducedMotion: _reducedMotion(),
+			state: state(),
+			options: _printable(_opts),
+			presets: Object.keys(_presets),
+			warnings: _warnings.slice(),
+		};
+	}
+
 	function destroy() {
 		stop({fade: false});
 		document.getElementById('SnowStyles')?.remove();
@@ -1044,7 +1074,7 @@ const Snow = (() => {
 
 	const api = {
 		start, stop, toggle, pause, resume, destroy,
-		set, get, reset, state,
+		set, get, reset, state, debugInfo,
 		preset, registerPreset, setDefaults,
 		on, off,
 		get presets() {

@@ -1,0 +1,26 @@
+name: Idea or feature request
+description: Something snow-fx doesn't do yet, or an option you wish it had.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas are welcome! I'd rather give something an option with a sensible default than hardcode it, so if there's a value you wish you could change, that counts too.
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What you'd like it to do.
+    validations:
+      required: true
+  - type: textarea
+    id: use
+    attributes:
+      label: What it's for
+      description: Where you'd use it and what you're trying to make. Knowing that helps me shape it so it works for more than just the one page.
+  - type: textarea
+    id: api
+    attributes:
+      label: How you'd picture calling it
+      description: Optional. A rough sketch of the options or the call is plenty.
+      render: js

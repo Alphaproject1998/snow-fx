@@ -132,7 +132,8 @@ function fire(name) {
 	for (const fn of (listeners[name] ?? []).slice()) fn({});
 }
 
-// The pool is private, so positions are read back off the draw calls the stub sees
+// The pool is private, so positions are read back off the draw calls the stub sees.
+// A spinning flake is placed by setTransform instead, so its x never shows up here: turn spin off before reading these
 let drawXs = [];
 
 function drawState() {
@@ -156,7 +157,17 @@ function frames(count, dtMs = 16) {
 
 const Snow = require('./snow.js');
 
-Snow.start({maxFlakes: 100, intensity: 1, tier: 'high', fadeIn: 0, fadeOut: 0, autoDegrade: false, debug: false});
+const banner = require('fs').readFileSync(require('path').join(__dirname, 'snow.js'), 'utf8').match(/snow-fx v(\S+)/)[1];
+assert.strictEqual(Snow.debugInfo().version, banner, 'debugInfo should report the version in the banner');
+
+const looped = {nodeType: 1, nodeName: 'DIV', id: 'Hero'};
+looped.self = looped;
+Snow.set({bounds: looped});
+assert.strictEqual(JSON.parse(JSON.stringify(Snow.debugInfo())).options.bounds, '<div id="Hero">', 'debugInfo should name an element rather than hand it over');
+assert.strictEqual(Snow.get('bounds'), looped, 'debugInfo should leave the options alone');
+Snow.reset();
+
+Snow.start({maxFlakes: 100, intensity: 1, spin: 0, tier: 'high', fadeIn: 0, fadeOut: 0, autoDegrade: false, debug: false});
 assert.strictEqual(Snow.running, true, 'start should mark the library running');
 assert.strictEqual(Snow.state().flakes, 100, 'pool should match maxFlakes');
 
@@ -199,8 +210,8 @@ drawCalls = 0;
 resetDrawXs();
 frames(1);
 assert.strictEqual(drawCalls, Snow.state().flakes, 'every flake should still draw after a resize');
-// Device pixels: 600 css at dpr 2 is the old column, so something has to be past it
-assert.ok(Math.max(...drawState()) > 1200, 'the field should spread into the wider viewport, not sit in the old column');
+// Device pixels: the old column is 600 css at dpr 2 plus the 20px wrap margin, so 1240 at the most
+assert.ok(drawState().filter(x => x > 1280).length > 5, 'the field should spread into the wider viewport, not sit in the old column');
 
 global.document.hidden = true;
 fire('visibilitychange');

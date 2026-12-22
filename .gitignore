@@ -1,4 +1,5 @@
 .*
 !.gitignore
+!.gitattributes
 !.github
 node_modules/

@@ -1,0 +1,44 @@
+name: Something's broken
+description: snow-fx throws an error, acts up, or doesn't do what the README says it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting it! Have a quick look at the Notes section of the README first, in case it's something I already know about.
+
+        I can only test on my own machines, so the more you can fill in below, the better the chance I can work out what's different on yours.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you got instead. For anything that looks wrong, a screenshot or a short screen recording helps a lot (you can drag them straight in here).
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Your code
+      description: The `Snow.start()` call, and anything else that touches `Snow`. Cut down to what still shows the problem, if you can.
+      render: js
+  - type: input
+    id: repro
+    attributes:
+      label: Somewhere I can see it
+      description: A link to the page, or a CodePen or JSFiddle that shows it. Optional, but it's the quickest way for me to get to the bottom of it.
+  - type: textarea
+    id: debug-info
+    attributes:
+      label: debugInfo()
+      description: |
+        Run `console.log(JSON.stringify(Snow.debugInfo(), null, 2))` in the browser console on the page where it happens and paste what it prints. In Chrome or Firefox, `copy(Snow.debugInfo())` puts it straight on your clipboard instead.
+        It has the version, your browser, the viewport, the options in effect and any recent warnings, so it covers most of what I'd otherwise have to ask for. If it says `debugInfo` isn't a function, you're on an older version, so just put which version you're using.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: console
+    attributes:
+      label: Console errors
+      description: Anything red in the console, or yellow with a `[Snow]` prefix, if there is any.
+      render: text

@@ -13,7 +13,9 @@ That is the whole setup. Everything below is optional.
 
 **[Live demo](https://alphaproject1998.github.io/snow-fx/demo.html)** - every option has a control, and it prints the `Snow.start()` call for whatever you set. It is `demo.html` from the repo, so cloning and opening it locally gets you the same page.
 
-> **Early build.** This will be what replaces the DOM based snow that has been on [dbd-randomizer.com](https://dbd-randomizer.com) for years, pulled out into its own library so other projects can use it. The API is not stable yet, so expect some of it to change before 1.0.
+Made for the Christmas theme on [dbd-randomizer.com](https://dbd-randomizer.com), but built as its own library from the start, with nothing in it tied to that site, so it works on any page.
+
+> **Early build.** The API is not stable yet, so expect some of it to change before 1.0.
 
 ## Why another snow script
 
@@ -166,13 +168,16 @@ Snow.preset(name, overrides)
 Snow.registerPreset(name, options)
 Snow.setDefaults(options)        // changes what start() and reset() build from
 Snow.state()                     // running, paused, tier, fps, flakes, requested, degradeScale, wind, reducedMotion
+Snow.debugInfo()                 // everything a bug report needs, see below
 Snow.on(event, fn) / Snow.off(event, fn)
 Snow.destroy()
 Snow.running                     // boolean
 Snow.presets                     // array of names
 ```
 
-Everything except `get()` and `state()` returns `Snow`, so calls chain.
+Everything except `get()`, `state()` and `debugInfo()` returns `Snow`, so calls chain.
+
+`debugInfo()` returns the version, the browser, the viewport and pixel ratio, reduced motion, the state, the options actually in effect, the presets and the last few warnings. If something looks wrong, run `console.log(JSON.stringify(Snow.debugInfo(), null, 2))` on the page where it happens and put the output in the issue.
 
 ### Events
 
