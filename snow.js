@@ -68,6 +68,7 @@ const Snow = (() => {
 
 	const VERSION = '0.1.0';
 	const MAX_WARNINGS = 20;
+	const RANGES = new Set(['speed', 'size', 'spin', 'opacity', 'amount', 'interval']);
 	const CELL = 96;
 
 	let _opts = _merge({}, _defaults);
@@ -132,8 +133,8 @@ const Snow = (() => {
 		for (const key in source) {
 			const value = source[key];
 			// A DOM node passed as bounds must survive by reference; cloning it strips the prototype
-			if (value && typeof value === 'object' && !Array.isArray(value) && !value.nodeType) {
-				target[key] = _merge(target[key] && typeof target[key] === 'object' && !Array.isArray(target[key]) ? target[key] : {}, value);
+			if (_isPlain(value)) {
+				target[key] = _merge(_isPlain(target[key]) ? target[key] : {}, value);
 			} else {
 				target[key] = Array.isArray(value) ? value.slice() : value;
 			}
@@ -848,22 +849,51 @@ const Snow = (() => {
 		});
 	}
 
-	// Shape-checked against the defaults, which is enough to keep a wrong type out of the pool:
-	// set({sway: 0}) used to leave every position NaN and the field simply vanished
-	function _validate(source) {
+	function _isPlain(value) {
+		return !!value && typeof value === 'object' && !Array.isArray(value) && !value.nodeType;
+	}
+
+	function _fits(key, value, fallback) {
+		if (RANGES.has(key)) {
+			if (Array.isArray(value)) return value.length > 1 && Number.isFinite(value[0]) && Number.isFinite(value[1]);
+			return Number.isFinite(value);
+		}
+		if (key === 'kinds') return Array.isArray(value) && value.every(_isPlain);
+		if (Array.isArray(fallback)) return Array.isArray(value) && value.length > 0 && value.every(Number.isFinite);
+		if (_isPlain(fallback)) return _isPlain(value);
+		if (typeof fallback === 'number') return Number.isFinite(value);
+		if (typeof fallback === 'string') return typeof value === 'string';
+		return true;
+	}
+
+	// null on a kind means "use the field's own", so it passes where the same key at the top level would not
+	function _validateKind(kind, path) {
+		const clean = {};
+		for (const key in kind) {
+			const value = kind[key];
+			if (value === undefined) continue;
+			const numeric = RANGES.has(key) || key === 'weight' || key === 'variants' || key === 'soft';
+			if (value === null || !numeric || _fits(key, value, 0)) clean[key] = value;
+			else _reject(`${path}.${key}`, value);
+		}
+		return clean;
+	}
+
+	function _reject(path, value) {
+		_warn(`ignored "${path}": ${JSON.stringify(_printable(value)) ?? value} is not a valid value`);
+	}
+
+	// Checked against the defaults all the way down, which is enough to keep a wrong type out of the pool:
+	// one NaN in a range leaves every position NaN and the field simply vanishes
+	function _validate(source, defaults = _defaults, path = '') {
 		const clean = {};
 		for (const key in source) {
-			const fallback = _defaults[key];
+			const fallback = defaults[key];
 			const value = source[key];
-			let ok = true;
-
-			if (Array.isArray(fallback)) ok = Array.isArray(value) || Number.isFinite(value);
-			else if (fallback && typeof fallback === 'object') ok = !!value && typeof value === 'object' && !Array.isArray(value);
-			else if (typeof fallback === 'number') ok = Number.isFinite(value);
-			else if (typeof fallback === 'string') ok = typeof value === 'string';
-
-			if (ok) clean[key] = value;
-			else _warn(`ignored "${key}": ${JSON.stringify(value) ?? value} is not a valid value`);
+			if (!_fits(key, value, fallback)) _reject(path + key, value);
+			else if (key === 'kinds') clean[key] = value.map((kind, i) => _validateKind(kind, `kinds[${i}]`));
+			else if (_isPlain(fallback)) clean[key] = _validate(value, fallback, `${path}${key}.`);
+			else clean[key] = value;
 		}
 		return clean;
 	}
@@ -1012,12 +1042,12 @@ const Snow = (() => {
 	}
 
 	function registerPreset(name, options) {
-		_presets[name] = options;
+		_presets[name] = _validate(options);
 		return api;
 	}
 
 	function setDefaults(options) {
-		_merge(_defaults, options);
+		_merge(_defaults, _validate(options));
 		return api;
 	}
 

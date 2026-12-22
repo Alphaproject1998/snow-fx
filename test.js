@@ -250,6 +250,30 @@ assert.strictEqual(Snow.running, false, 'stop should clear running');
 assert.strictEqual(body.children.length, 0, 'stop should remove every canvas');
 assert.strictEqual(rafQueue.length, 0, 'stop should cancel the frame request');
 
+Snow.start({spin: 0, fadeIn: 0, fadeOut: 0});
+const wrong = {
+	size: [5],
+	speed: [10, NaN],
+	layerSplit: 3,
+	sway: {amount: 'x', speed: 1},
+	gusts: {interval: [null, 2]},
+	kinds: [{type: 'dot', size: ['a', 'b'], variants: 'lots', weight: undefined}],
+};
+Snow.set(wrong);
+// Long enough for every flake to recycle, since a bad range only bites on a respawn
+frames(500, 50);
+resetDrawXs();
+frames(3);
+assert.ok(drawState().length && drawState().every(Number.isFinite), 'a wrong value should not put NaN in the field');
+assert.deepStrictEqual(Snow.get('size'), [5, 25], 'a wrong range should leave the old one alone');
+assert.strictEqual(Snow.get('sway').speed, 1, 'the good half of a group should still apply');
+const complaints = Snow.debugInfo().warnings.join('\n');
+for (const path of ['size', 'speed', 'layerSplit', 'sway.amount', 'gusts.interval', 'kinds[0].size', 'kinds[0].variants']) {
+	assert.ok(complaints.includes(`ignored "${path}"`), `a wrong ${path} should be warned about`);
+}
+Snow.set({kinds: [{type: 'crystal', weight: 1}, {type: 'glyph', weight: 1}], sway: {speed: [0.25, 1.1]}});
+Snow.stop({fade: false});
+
 global.document.hidden = true;
 Snow.start({fadeIn: 0, fadeOut: 0});
 frames(1);
