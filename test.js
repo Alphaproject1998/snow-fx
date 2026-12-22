@@ -354,6 +354,22 @@ Snow.reset();
 assert.strictEqual(Snow.get('direction'), 180, 'reset should restore defaults');
 Snow.stop({fade: false});
 
+let stops = 0;
+Snow.on('stop', () => stops++);
+Snow.start({fadeIn: 0, fadeOut: 30});
+Snow.stop();
+assert.ok(body.children.length, 'a fade out should keep the canvases until it ends');
+Snow.stop({fade: false});
+assert.strictEqual(body.children.length, 0, 'stop({fade: false}) should cut a fade out short');
+assert.strictEqual(stops, 1, 'and the stop event should fire with it');
+Snow.start({fadeIn: 0, fadeOut: 30});
+Snow.stop();
+Snow.destroy();
+assert.strictEqual(body.children.length, 0, 'destroy should not wait for a fade out');
+assert.strictEqual(Object.values(listeners).flat().length, 0, 'destroy should leave no listeners behind');
+stops = 0;
+Snow.on('stop', () => stops++);
+
 Snow.start({fadeIn: 0, fadeOut: 30});
 Snow.stop();
 Snow.start({fadeIn: 0, fadeOut: 30});
@@ -361,6 +377,7 @@ const canvasCount = body.children.length;
 setTimeout(() => {
 	assert.strictEqual(body.children.length, canvasCount, 'the old fade-out timer must not destroy the new canvases');
 	assert.strictEqual(Snow.running, true, 'the restarted run should still be running');
+	assert.strictEqual(stops, 0, 'and no stop event should fire from a fade that was cut off');
 	Snow.stop({fade: false});
 
 	reducedMotion = true;

@@ -996,23 +996,28 @@ const Snow = (() => {
 		return api;
 	}
 
+	function _teardown() {
+		_generation++;
+		_destroyCanvases();
+		while (_cleanups.length) _cleanups.pop()();
+		_emit('stop', {});
+	}
+
 	function stop(options = {}) {
-		if (!_running) return api;
+		const instant = options.fade === false;
+		if (!_running) {
+			// Already fading out, so there is still something to cut short
+			if (instant && _canvases.length) _teardown();
+			return api;
+		}
 		_running = false;
 		_paused = false;
 		_loopStop();
 
 		// A restart during the fade-out must not have its canvases torn down by the old timer
 		const generation = ++_generation;
-		const finish = () => {
-			if (generation !== _generation) return;
-			_destroyCanvases();
-			while (_cleanups.length) _cleanups.pop()();
-			_emit('stop', {});
-		};
-
-		if (options.fade === false || !_opts.fadeOut) {
-			finish();
+		if (instant || !_opts.fadeOut) {
+			_teardown();
 			return api;
 		}
 
@@ -1020,7 +1025,9 @@ const Snow = (() => {
 			layer.el.style.transitionDuration = `${_opts.fadeOut}ms`;
 			layer.el.classList.remove('snowfx-visible');
 		}
-		setTimeout(finish, _opts.fadeOut);
+		setTimeout(() => {
+			if (generation === _generation) _teardown();
+		}, _opts.fadeOut);
 		return api;
 	}
 

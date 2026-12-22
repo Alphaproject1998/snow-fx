@@ -160,7 +160,7 @@ Snow.set({
 
 ```js
 Snow.start(options|presetName)   // options accumulate across runs
-Snow.stop({fade: false})
+Snow.stop({fade: false})         // straight off, even part way through a fade out
 Snow.toggle()
 Snow.pause() / Snow.resume()
 Snow.set({wind: 60, intensity: 1.5})    // live, any subset, nested objects merge
@@ -186,8 +186,8 @@ Everything except `get()`, `state()` and `debugInfo()` returns `Snow`, so calls 
 | Event | Payload | Fires |
 |---|---|---|
 | `start` | `{tier, flakes}` | Snow is up and the first frame is scheduled. |
-| `stop` | `{}` | Immediately, before the fade out finishes. |
-| `pause` / `resume` | `{}` | Manual calls, and the automatic ones from tab visibility or window blur. |
+| `stop` | `{}` | Once the fade out finishes and the canvases are gone. |
+| `pause` / `resume` | `{}` | Manual calls. |
 | `degrade` | `{fps, scale, live}` | The governor has shed or restored flakes. |
 | `tick` | `{dt, fps}` | Every frame, and only measured when something is listening. |
 | `blocked` | `{reason}` | `start()` refused. Currently only `'reduced-motion'`. |
