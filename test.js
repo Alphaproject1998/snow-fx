@@ -81,6 +81,7 @@ const html = makeElement('html');
 body.children = bodyChildren;
 
 let reducedMotion = false;
+let motionEvents = true;
 const listeners = {};
 
 global.document = {
@@ -106,7 +107,11 @@ global.window = {
 	innerWidth: 1200,
 	innerHeight: 800,
 	devicePixelRatio: 2,
-	matchMedia: query => ({matches: query.includes('reduced-motion') ? reducedMotion : false}),
+	matchMedia: query => ({
+		matches: query.includes('reduced-motion') ? reducedMotion : false,
+		addEventListener: motionEvents ? global.document.addEventListener : undefined,
+		removeEventListener: motionEvents ? global.document.removeEventListener : undefined,
+	}),
 	addEventListener: global.document.addEventListener,
 	removeEventListener: global.document.removeEventListener,
 };
@@ -472,6 +477,35 @@ setTimeout(() => {
 	assert.strictEqual(Snow.running, false, 'reduced motion should block start');
 	assert.strictEqual(blockedReason, 'reduced-motion', 'blocked event should carry the reason');
 	reducedMotion = false;
+
+	let blocks = 0;
+	Snow.on('blocked', () => blocks++);
+	Snow.start({fadeIn: 0, fadeOut: 0});
+	fire('change');
+	assert.strictEqual(Snow.running, true, 'reduced motion going off should not stop anything');
+	reducedMotion = true;
+	fire('change');
+	assert.strictEqual(Snow.running, false, 'turning reduced motion on should stop the snow already falling');
+	assert.strictEqual(body.children.length, 0, 'and take the canvases with it');
+	assert.strictEqual(blocks, 1, 'blocked should fire once for it');
+	reducedMotion = false;
+	fire('change');
+	assert.strictEqual(Snow.running, false, 'turning it back off should not start the snow by itself');
+
+	reducedMotion = true;
+	Snow.start({respectReducedMotion: false});
+	fire('change');
+	assert.strictEqual(Snow.running, true, 'a page that opted out should carry on');
+	Snow.set({respectReducedMotion: true});
+	assert.strictEqual(Snow.running, false, 'opting back in should stop it');
+	reducedMotion = false;
+
+	motionEvents = false;
+	Snow.start();
+	assert.strictEqual(Snow.running, true, 'a browser that cannot listen to the query should still get its snow');
+	Snow.stop();
+	motionEvents = true;
+	assert.strictEqual(Object.values(listeners).flat().length, 0, 'stop should leave no listeners behind');
 
 	for (const name of Snow.presets) {
 		Snow.start({preset: name, fadeIn: 0, fadeOut: 0});

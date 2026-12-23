@@ -151,7 +151,7 @@ Snow.set({
 | `fadeIn` / `fadeOut` | `800` / `600` | Canvas fade in ms. |
 | `pauseWhenHidden` | `true` | Cancels the loop entirely while the tab is hidden. |
 | `pauseOnBlur` | `false` | Same when the window loses focus. Also keeps a minimised window's taskbar preview still, which the browser otherwise counts as visible. |
-| `respectReducedMotion` | `true` | `start()` becomes a no-op and emits `blocked` when the user asks for reduced motion. |
+| `respectReducedMotion` | `true` | `start()` becomes a no-op and emits `blocked` when the user asks for reduced motion. Turned on mid-visit, it stops what is running, and turning it off again does not restart it. |
 | `tier` | `'auto'` | `auto`, `low`, `medium` or `high`. Caps flake count, DPR, blur and spin. |
 | `maxDpr` | `2` | Upper bound on device pixel ratio. |
 | `maxFps` | `0` | Frame rate cap, for saving battery without losing flakes. `0` is as fast as the screen goes. |
@@ -193,7 +193,7 @@ Everything except `get()`, `state()` and `debugInfo()` returns `Snow`, so calls 
 | `pause` / `resume` | `{}` | Manual calls. |
 | `degrade` | `{fps, scale, live}` | The governor has shed or restored flakes. |
 | `tick` | `{dt, fps}` | Every frame, and only measured when something is listening. |
-| `blocked` | `{reason}` | `start()` refused. Currently only `'reduced-motion'`. |
+| `blocked` | `{reason}` | `start()` was refused, or a run was stopped because the setting was turned on partway through. Currently only `'reduced-motion'`. |
 
 ## Notes
 

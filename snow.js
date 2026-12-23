@@ -72,6 +72,7 @@ const Snow = (() => {
 	const VERSION = '0.1.0';
 	const MAX_WARNINGS = 20;
 	const RANGES = new Set(['speed', 'size', 'spin', 'opacity', 'amount', 'interval']);
+	const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 	const CELL = 96;
 
 	// Kept apart so a preset can be swapped out without taking what the page asked for with it,
@@ -224,7 +225,7 @@ const Snow = (() => {
 	}
 
 	function _reducedMotion() {
-		return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+		return window.matchMedia?.(REDUCED_MOTION).matches ?? false;
 	}
 
 	function _detectTier() {
@@ -840,6 +841,13 @@ const Snow = (() => {
 		if (_running && !_paused && !_asleep()) _loopStart();
 	}
 
+	// Turning the setting on partway through is someone asking for the snow to stop, so it isn't left until the next start()
+	function _checkMotion() {
+		if (!_running || !_opts.respectReducedMotion || !_reducedMotion()) return;
+		stop();
+		_emit('blocked', {reason: 'reduced-motion'});
+	}
+
 	function _onPointer(e) {
 		const x = e.clientX - _rootLeft;
 		const y = e.clientY - _rootTop;
@@ -870,6 +878,8 @@ const Snow = (() => {
 	}
 
 	function _bindGlobals() {
+		// A restart during a fade out still has the last run's listeners on
+		if (_cleanups.length) return;
 		// pointerleave does not bubble and the boundary chain tops out at <html>, so window never sees it
 		const html = document.documentElement;
 		window.addEventListener('resize', _resize);
@@ -880,6 +890,9 @@ const Snow = (() => {
 		window.addEventListener('pointermove', _onPointer, {passive: true});
 		html.addEventListener('pointerleave', _onPointerLeave);
 		html.addEventListener('pointercancel', _onPointerLeave);
+		// Safari 13 has the query but no way to listen to it like this, so there the setting is only read at start()
+		const motion = window.matchMedia?.(REDUCED_MOTION);
+		motion?.addEventListener?.('change', _checkMotion);
 		_cleanups.push(() => {
 			window.removeEventListener('resize', _resize);
 			window.removeEventListener('scroll', _syncRootOrigin);
@@ -889,6 +902,7 @@ const Snow = (() => {
 			window.removeEventListener('pointermove', _onPointer);
 			html.removeEventListener('pointerleave', _onPointerLeave);
 			html.removeEventListener('pointercancel', _onPointerLeave);
+			motion?.removeEventListener?.('change', _checkMotion);
 		});
 	}
 
@@ -984,6 +998,7 @@ const Snow = (() => {
 			_allocate();
 			_live = Math.max(1, Math.round(_requested * _perf.scale));
 		}
+		if (force || 'respectReducedMotion' in touched) _checkMotion();
 	}
 
 	function start(options = {}) {
