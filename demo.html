@@ -536,6 +536,10 @@
 			<option value="high">high</option>
 		</select>
 	</div>
+	<div class="row">
+		<label for="MaxFps">Max fps <span id="MaxFpsValue"></span></label>
+		<input type="range" id="MaxFps" min="0" max="144" step="1">
+	</div>
 	<label class="check"><input type="checkbox" id="AutoDegrade"> Auto degrade</label>
 	<label class="check"><input type="checkbox" id="PauseWhenHidden"> Pause when tab hidden</label>
 	<label class="check"><input type="checkbox" id="PauseOnBlur"> Pause on window blur</label>
@@ -655,6 +659,7 @@ Snow.on('degrade', ({scale}) => console.log('shed to', scale));</code></pre>
 		GustStrength: {format: v => v, apply: v => ({gusts: {strength: v}})},
 		MouseStrength: {format: v => v, apply: v => ({mouseWind: {strength: v}})},
 		MouseRadius: {format: v => `${v}px`, apply: v => ({mouseWind: {radius: v}})},
+		MaxFps: {opt: 'maxFps', format: v => v || 'off'},
 		Opacity: {format: v => v.toFixed(2), apply: v => ({opacity: [Math.min(0.3, v * 0.4), v]})},
 	};
 
@@ -692,6 +697,7 @@ Snow.on('degrade', ({scale}) => console.log('shed to', scale));</code></pre>
 		Blur: ['blur', 'Pre-blurs the far bands sprites so distance reads as depth. Costs atlas memory, not frame time.'],
 		BehindContent: ['behindContent', 'Adds a second canvas at a negative z-index and moves the far bands into it, so background snow falls behind the page and foreground snow in front.'],
 		Tier: ['tier', 'Quality tier. auto reads the device; the lower tiers cap flake count and pixel ratio.'],
+		MaxFps: ['maxFps', 'Frame rate cap. Saves battery without losing any flakes. 0 runs as fast as the screen does.'],
 		AutoDegrade: ['autoDegrade', 'Sheds flakes when fps sits under target and restores them once it recovers.'],
 		PauseWhenHidden: ['pauseWhenHidden', 'Cancels the loop outright while the tab is hidden.'],
 		PauseOnBlur: ['pauseOnBlur', 'Same, but for the window losing focus.'],
@@ -785,6 +791,7 @@ Snow.on('degrade', ({scale}) => console.log('shed to', scale));</code></pre>
 			MouseStrength: opts.mouseWind.strength,
 			MouseRadius: opts.mouseWind.radius,
 			Opacity: opts.opacity[1],
+			MaxFps: opts.maxFps,
 		};
 
 		for (const id in controls) {

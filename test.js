@@ -240,6 +240,30 @@ assert.ok(degraded.flakes < degraded.requested, 'live count should drop below re
 frames(400, 8);
 assert.ok(Snow.state().degradeScale > degraded.degradeScale, 'governor should recover once frames are cheap');
 
+// [refresh rate, cap, frames expected in ten seconds]
+for (const [hz, maxFps, expected] of [[60, 0, 600], [60, 30, 300], [60, 40, 400], [60, 20, 200], [60, 10, 100], [144, 60, 600], [30, 60, 300]]) {
+	Snow.set({maxFps, autoDegrade: true, targetFps: 50, spin: 0});
+	frames(hz * 2, 1000 / hz);
+	Snow.stop({fade: false});
+	Snow.start({fadeIn: 0, fadeOut: 0});
+	let ticks = 0;
+	let travelled = 0;
+	const count = ({dt}) => {
+		ticks++;
+		travelled += dt;
+	};
+	Snow.on('tick', count);
+	frames(hz * 10, 1000 / hz);
+	Snow.off('tick', count);
+	assert.ok(Math.abs(ticks - expected) <= 3, `maxFps ${maxFps} at ${hz}Hz should draw about ${expected} frames, drew ${ticks}`);
+	assert.ok(Math.abs(travelled - 10) < 0.2, `maxFps ${maxFps} at ${hz}Hz should not slow the snow down, ten seconds moved it ${travelled.toFixed(2)}`);
+	assert.strictEqual(Snow.state().degradeScale, 1, `maxFps ${maxFps} at ${hz}Hz is a choice, not load`);
+}
+Snow.set({maxFps: 40});
+frames(60, 100);
+assert.ok(Snow.state().degradeScale < 1, 'real load should still shed flakes under a cap');
+Snow.set({maxFps: 0});
+
 Snow.pause();
 assert.strictEqual(rafQueue.length, 0, 'pause should cancel the frame request');
 Snow.resume();

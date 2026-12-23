@@ -45,6 +45,7 @@ const Snow = (() => {
 
 		tier: 'auto',
 		maxDpr: 2,
+		maxFps: 0,
 		targetFps: 50,
 		autoDegrade: true,
 		debug: false,
@@ -98,6 +99,7 @@ const Snow = (() => {
 	let _paused = false;
 	let _rafId = 0;
 	let _lastTime = 0;
+	let _due = 0;
 	let _dirX = 0;
 	let _dirY = 1;
 	let _layerBase = 0;
@@ -745,11 +747,13 @@ const Snow = (() => {
 			return;
 		}
 
-		const target = Math.min(_opts.targetFps, _perf.capable * 0.9);
+		// A cap can land on uneven frames, so the fastest one overstates what the loop is allowed to do
+		const cap = _opts.maxFps > 0 ? _opts.maxFps : Infinity;
+		const target = Math.min(_opts.targetFps, _perf.capable * 0.9, cap * 0.9);
 		const before = _perf.scale;
 
 		// 24 is the floor no display excuses, so below it the cause is load wherever it came from
-		if (_perf.fps < target * 0.85 || _perf.fps < 24) {
+		if (_perf.fps < target * 0.85 || _perf.fps < Math.min(24, cap * 0.8)) {
 			_perf.scale = Math.max(0.2, _perf.scale - 0.15);
 			_perf.cooldown = 2;
 		} else if (_perf.fps > target * 1.05 && _perf.scale < 1) {
@@ -763,10 +767,17 @@ const Snow = (() => {
 
 	function _frame(now) {
 		_rafId = requestAnimationFrame(_frame);
+		const budget = _opts.maxFps > 0 ? 1000 / _opts.maxFps : 0;
+		if (budget) {
+			// The 1ms is for frames that land a hair early, which would otherwise be thrown away and halve the rate
+			if (now < _due - 1) return;
+			// Counted from when the frame was due rather than when it came, so 60 on a 144Hz screen averages 60 and not 48
+			_due = now - _due > budget ? now + budget : _due + budget;
+		}
 		const raw = (now - _lastTime) / 1000;
 		// Clamped so a stalled tab or a long task does not teleport the field.
 		// The governor still gets the real interval, or a stall would measure as a comfortably fast frame
-		const dt = Math.min(raw, 0.05);
+		const dt = Math.min(raw, Math.max(0.05, budget * 0.0015));
 		_lastTime = now;
 		if (dt <= 0) return;
 		if (raw < _perf.minDt) _perf.minDt = raw;
@@ -781,6 +792,7 @@ const Snow = (() => {
 	function _loopStart() {
 		if (_rafId) return;
 		_lastTime = performance.now();
+		_due = 0;
 		_rafId = requestAnimationFrame(_frame);
 	}
 

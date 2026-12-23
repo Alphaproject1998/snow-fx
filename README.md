@@ -152,7 +152,8 @@ Snow.set({
 | `respectReducedMotion` | `true` | `start()` becomes a no-op and emits `blocked` when the user asks for reduced motion. |
 | `tier` | `'auto'` | `auto`, `low`, `medium` or `high`. Caps flake count, DPR, blur and spin. |
 | `maxDpr` | `2` | Upper bound on device pixel ratio. |
-| `targetFps` | `50` | What the governor aims for. |
+| `maxFps` | `0` | Frame rate cap, for saving battery without losing flakes. `0` is as fast as the screen goes. |
+| `targetFps` | `50` | What the governor aims for. Under a `maxFps` cap it aims for the cap instead, if that is lower. |
 | `autoDegrade` | `true` | Sheds flakes when frames run long, creeps back when they recover. |
 | `debug` | `false` | On-canvas fps, flake count and wind readout. |
 
