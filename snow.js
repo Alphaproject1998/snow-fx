@@ -65,7 +65,7 @@ const Snow = (() => {
 	const _kindDefaults = {
 		crystal: {variants: 8, colour: null, size: null, speed: null, opacity: null, spin: null},
 		dot: {variants: 2, colour: null, size: null, speed: null, opacity: null, spin: 0, soft: 0.55},
-		glyph: {variants: 1, char: '❄', font: 'sans-serif', colour: null, size: null, speed: null, opacity: null, spin: null},
+		glyph: {variants: 1, char: '\u2744', font: 'sans-serif', colour: null, size: null, speed: null, opacity: null, spin: null},
 		image: {variants: 1, src: null, size: null, speed: null, opacity: null, spin: null},
 	};
 

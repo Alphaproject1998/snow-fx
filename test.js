@@ -169,7 +169,10 @@ function frames(count, dtMs = 16) {
 
 const Snow = require('./snow.js');
 
-const banner = require('fs').readFileSync(require('path').join(__dirname, 'snow.js'), 'utf8').match(/snow-fx v(\S+)/)[1];
+const source = require('fs').readFileSync(require('path').join(__dirname, 'snow.js'), 'utf8');
+// A page with no charset reads the file as windows-1252, and a snowflake typed straight in falls as three junk characters
+assert.ok(!/[^\x00-\x7f]/.test(source), 'snow.js should stay plain ASCII');
+const banner = source.match(/snow-fx v(\S+)/)[1];
 assert.strictEqual(Snow.debugInfo().version, banner, 'debugInfo should report the version in the banner');
 
 const looped = {nodeType: 1, nodeName: 'DIV', id: 'Hero'};
