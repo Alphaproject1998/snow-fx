@@ -100,6 +100,7 @@ Every range accepts a single number or a `[min, max]` pair. All of them can be c
 | `sway` | `{amount: [24, 80], speed: [0.25, 1.1]}` | Side to side drift. |
 | `spin` | `[-100, 100]` | Rotation in deg/sec. Dots never rotate. |
 | `opacity` | `[0.2, 0.5]` | Per flake alpha. |
+| `flakeFade` | `{in: 0, out: 200}` | Fades flakes in over the first px of the fall and out over the last. `0` is off, and a single number does both ends. Pairs well with `floor`. |
 
 ### Wind
 

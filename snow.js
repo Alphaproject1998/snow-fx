@@ -24,6 +24,7 @@ const Snow = (() => {
 		sway: {amount: [24, 80], speed: [0.25, 1.1]},
 		spin: [-100, 100],
 		opacity: [0.2, 0.5],
+		flakeFade: {in: 0, out: 200},
 
 		wind: 0,
 		gusts: {enabled: true, strength: 50, interval: [4, 12], ramp: 2.5},
@@ -671,6 +672,11 @@ const Snow = (() => {
 		const behind = _opts.behindContent ? _layerBase + _opts.behindLayers : 0;
 		const blurRow = _caps.blur && _opts.blur && _layerCount > 1 ? 1 : 0;
 		const front = _canvases[_canvases.length - 1];
+		// Sideways snow counts as falling, or rounding would pick which end it melts at.
+		// Neither fade is longer than the fall itself, or in a short box no flake would ever be solid.
+		const rising = _dirY < -0.001;
+		const fadeTop = Math.min(rising ? _opts.flakeFade.out : _opts.flakeFade.in, _height);
+		const fadeBottom = Math.min(rising ? _opts.flakeFade.in : _opts.flakeFade.out, _height);
 
 		for (const layer of _canvases) {
 			layer.ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -685,7 +691,16 @@ const Snow = (() => {
 			const sprite = _pSprite[i];
 			const row = blurRow && _pLayer[i] === _layerBase ? CELL : 0;
 
-			ctx.globalAlpha = _pAlpha[i];
+			let alpha = _pAlpha[i];
+			if (fadeTop > 0 || fadeBottom > 0) {
+				// Measured from the flake's outer edge, so it's at nothing by the time it recycles
+				const atTop = fadeTop > 0 ? (_py[i] + size / 2) / fadeTop : 1;
+				const atBottom = fadeBottom > 0 ? (_height - _py[i] + size / 2) / fadeBottom : 1;
+				const left = Math.min(atTop, atBottom, 1);
+				if (left <= 0) continue;
+				alpha *= left;
+			}
+			ctx.globalAlpha = alpha;
 
 			if (_pSpin[i]) {
 				const scale = (size * _dpr) / CELL;
@@ -897,6 +912,7 @@ const Snow = (() => {
 		}
 		if (key === 'kinds') return Array.isArray(value) && value.every(_isPlain);
 		if (key === 'floor') return value === null || Number.isFinite(value);
+		if (key === 'flakeFade' && Number.isFinite(value)) return true;
 		if (Array.isArray(fallback)) return Array.isArray(value) && value.length > 0 && value.every(Number.isFinite);
 		if (_isPlain(fallback)) return _isPlain(value);
 		if (typeof fallback === 'number') return Number.isFinite(value);
@@ -930,6 +946,8 @@ const Snow = (() => {
 			const value = source[key];
 			if (!_fits(key, value, fallback)) _reject(path + key, value);
 			else if (key === 'kinds') clean[key] = value.map((kind, i) => _validateKind(kind, `kinds[${i}]`));
+			// One number does both ends
+			else if (key === 'flakeFade' && typeof value === 'number') clean[key] = {in: value, out: value};
 			else if (_isPlain(fallback)) clean[key] = _validate(value, fallback, `${path}${key}.`);
 			else clean[key] = value;
 		}

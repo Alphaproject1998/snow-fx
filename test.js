@@ -23,6 +23,7 @@ function makeContext() {
 			if (args.length !== 9) return;
 			drawXs.push(args[5]);
 			drawYs.push(args[6]);
+			drawAlphas.push(ctx.globalAlpha);
 		},
 	};
 	return ctx;
@@ -138,6 +139,7 @@ function fire(name) {
 // A spinning flake is placed by setTransform instead, so its x never shows up here: turn spin off before reading these
 let drawXs = [];
 let drawYs = [];
+let drawAlphas = [];
 
 function drawState() {
 	return drawXs;
@@ -146,6 +148,7 @@ function drawState() {
 function resetDrawXs() {
 	drawXs = [];
 	drawYs = [];
+	drawAlphas = [];
 }
 
 function frames(count, dtMs = 16) {
@@ -171,7 +174,10 @@ assert.strictEqual(JSON.parse(JSON.stringify(Snow.debugInfo())).options.bounds, 
 assert.strictEqual(Snow.get('bounds'), looped, 'debugInfo should leave the options alone');
 Snow.reset();
 
-Snow.start({maxFlakes: 100, intensity: 1, spin: 0, tier: 'high', fadeIn: 0, fadeOut: 0, autoDegrade: false, debug: false});
+assert.deepStrictEqual(Snow.get('flakeFade'), {in: 0, out: 200}, 'flakes should only fade on the way out by default');
+
+// Without the fade, so every flake is drawn on every frame and can be counted
+Snow.start({maxFlakes: 100, intensity: 1, spin: 0, tier: 'high', fadeIn: 0, fadeOut: 0, flakeFade: 0, autoDegrade: false, debug: false});
 assert.strictEqual(Snow.running, true, 'start should mark the library running');
 assert.strictEqual(Snow.state().flakes, 100, 'pool should match maxFlakes');
 
@@ -264,6 +270,36 @@ assert.strictEqual(Snow.get('floor'), 5000, 'a wrong floor should be ignored');
 Snow.set({floor: null});
 frames(2);
 assert.strictEqual(body.children[0].height, 1600, 'null should give the full height back');
+
+Snow.set({autoDegrade: false, direction: 180, size: 10, opacity: 1, layerScale: [1, 1, 1], layerOpacity: [1, 1, 1]});
+// Opacity is only rolled on a respawn, and the slowest flake takes 40 seconds to come round
+frames(900, 50);
+resetDrawXs();
+frames(200);
+assert.ok(drawAlphas.every(alpha => alpha === 1), 'flakes should not fade with it off');
+// [options, fade at the top, fade at the bottom, height]
+for (const [options, top, bottom, height] of [
+	[{flakeFade: 100}, 100, 100, 800],
+	[{flakeFade: {in: 0, out: 200}}, 0, 200, 800],
+	[{flakeFade: {in: 60}}, 60, 200, 800],
+	[{direction: 0}, 200, 60, 800],
+	[{direction: 180, flakeFade: {in: 0, out: 500}, floor: 150}, 0, 150, 150],
+]) {
+	Snow.set(options);
+	frames(900, 50);
+	resetDrawXs();
+	frames(200);
+	drawYs.forEach((y, i) => {
+		const middle = y / 2 + 5;
+		const expected = Math.min(1, top ? (middle + 5) / top : 1, bottom ? (height - middle + 5) / bottom : 1);
+		assert.ok(Math.abs(drawAlphas[i] - expected) < 0.001, `${JSON.stringify(options)}: a flake at ${middle.toFixed(1)} should draw at ${expected.toFixed(2)}, drew at ${drawAlphas[i].toFixed(2)}`);
+	});
+	assert.ok(drawAlphas.some(alpha => alpha < 0.5) && drawAlphas.some(alpha => alpha === 1), 'flakes should fade at the ends and be solid between');
+}
+Snow.set({flakeFade: 'slow'});
+Snow.set({flakeFade: {out: 'far'}});
+assert.deepStrictEqual(Snow.get('flakeFade'), {in: 0, out: 500}, 'a wrong fade should be ignored');
+Snow.set({direction: 0, floor: null, flakeFade: 0, size: [5, 25], opacity: [0.2, 0.5], layerScale: [0.45, 0.75, 1], layerOpacity: [0.35, 0.7, 1]});
 
 // [refresh rate, cap, frames expected in ten seconds]
 for (const [hz, maxFps, expected] of [[60, 0, 600], [60, 30, 300], [60, 40, 400], [60, 20, 200], [60, 10, 100], [144, 60, 600], [30, 60, 300]]) {

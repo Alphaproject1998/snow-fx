@@ -534,6 +534,14 @@
 		<input type="range" id="Floor" min="0" max="1500" step="10">
 		<p class="note">The blue line is only on this page, to show where the floor is. It's part of the debug overlay.</p>
 	</div>
+	<div class="row">
+		<label for="FlakeFadeIn">Flake fade in <span id="FlakeFadeInValue"></span></label>
+		<input type="range" id="FlakeFadeIn" min="0" max="400" step="10">
+	</div>
+	<div class="row">
+		<label for="FlakeFadeOut">Flake fade out <span id="FlakeFadeOutValue"></span></label>
+		<input type="range" id="FlakeFadeOut" min="0" max="400" step="10">
+	</div>
 	<label class="check"><input type="checkbox" id="Blur"> Depth blur</label>
 	<label class="check"><input type="checkbox" id="BehindContent"> Layer behind content</label>
 
@@ -671,6 +679,8 @@ Snow.on('degrade', ({scale}) => console.log('shed to', scale));</code></pre>
 		MouseStrength: {format: v => v, apply: v => ({mouseWind: {strength: v}})},
 		MouseRadius: {format: v => `${v}px`, apply: v => ({mouseWind: {radius: v}})},
 		Floor: {format: v => v ? `${v}px` : 'off', apply: v => ({floor: v || null})},
+		FlakeFadeIn: {format: v => v ? `${v}px` : 'off', apply: v => ({flakeFade: {in: v}})},
+		FlakeFadeOut: {format: v => v ? `${v}px` : 'off', apply: v => ({flakeFade: {out: v}})},
 		MaxFps: {opt: 'maxFps', format: v => v || 'off'},
 		Opacity: {format: v => v.toFixed(2), apply: v => ({opacity: [Math.min(0.3, v * 0.4), v]})},
 	};
@@ -707,6 +717,8 @@ Snow.on('degrade', ({scale}) => console.log('shed to', scale));</code></pre>
 		Colour: ['colour', 'Flake colour. A kind can override it for itself.'],
 		Opacity: ['opacity', 'Alpha of the nearest flakes. The depth bands fade back from it.'],
 		Floor: ['floor', 'How far down the snow goes, in px from the top of the window. Off is all the way down.'],
+		FlakeFadeIn: ['flakeFade.in', 'Fades flakes in over the first px of the fall, instead of them sliding in from the edge.'],
+		FlakeFadeOut: ['flakeFade.out', 'Fades flakes out over the last px of the fall. With a floor set they melt away at the line.'],
 		Blur: ['blur', 'Pre-blurs the far bands sprites so distance reads as depth. Costs atlas memory, not frame time.'],
 		BehindContent: ['behindContent', 'Adds a second canvas at a negative z-index and moves the far bands into it, so background snow falls behind the page and foreground snow in front.'],
 		Tier: ['tier', 'Quality tier. auto reads the device; the lower tiers cap flake count and pixel ratio.'],
@@ -805,6 +817,8 @@ Snow.on('degrade', ({scale}) => console.log('shed to', scale));</code></pre>
 			MouseRadius: opts.mouseWind.radius,
 			Opacity: opts.opacity[1],
 			Floor: opts.floor ?? 0,
+			FlakeFadeIn: opts.flakeFade.in,
+			FlakeFadeOut: opts.flakeFade.out,
 			MaxFps: opts.maxFps,
 		};
 
