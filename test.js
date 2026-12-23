@@ -20,7 +20,9 @@ function makeContext() {
 		createRadialGradient: () => ({addColorStop() {}}),
 		drawImage(...args) {
 			drawCalls++;
-			if (args.length === 9) drawXs.push(args[5]);
+			if (args.length !== 9) return;
+			drawXs.push(args[5]);
+			drawYs.push(args[6]);
 		},
 	};
 	return ctx;
@@ -135,6 +137,7 @@ function fire(name) {
 // The pool is private, so positions are read back off the draw calls the stub sees.
 // A spinning flake is placed by setTransform instead, so its x never shows up here: turn spin off before reading these
 let drawXs = [];
+let drawYs = [];
 
 function drawState() {
 	return drawXs;
@@ -142,6 +145,7 @@ function drawState() {
 
 function resetDrawXs() {
 	drawXs = [];
+	drawYs = [];
 }
 
 function frames(count, dtMs = 16) {
@@ -239,6 +243,27 @@ assert.ok(degraded.degradeScale < 1, `governor should shed flakes at 10fps, scal
 assert.ok(degraded.flakes < degraded.requested, 'live count should drop below requested');
 frames(400, 8);
 assert.ok(Snow.state().degradeScale > degraded.degradeScale, 'governor should recover once frames are cheap');
+
+Snow.set({direction: 180, wind: 0, floor: 200});
+frames(2);
+for (const canvas of body.children) assert.strictEqual(canvas.height, 400, 'the canvas should end at the floor, 200 css at dpr 2');
+resetDrawXs();
+frames(300);
+// Device pixels, with room for the largest flake plus its recycle margin past the line
+assert.ok(Math.max(...drawYs) < 400 + 70, 'flakes should recycle at the floor');
+assert.ok(drawYs.filter(y => y < 100).length > 5, 'and come back in at the top');
+Snow.set({direction: 0});
+resetDrawXs();
+frames(300);
+assert.ok(Math.max(...drawYs) < 400 + 70, 'snow going up should start from the floor');
+Snow.set({floor: 5000});
+frames(2);
+assert.strictEqual(body.children[0].height, 1600, 'a floor below the window should change nothing');
+Snow.set({floor: 'low'});
+assert.strictEqual(Snow.get('floor'), 5000, 'a wrong floor should be ignored');
+Snow.set({floor: null});
+frames(2);
+assert.strictEqual(body.children[0].height, 1600, 'null should give the full height back');
 
 // [refresh rate, cap, frames expected in ten seconds]
 for (const [hz, maxFps, expected] of [[60, 0, 600], [60, 30, 300], [60, 40, 400], [60, 20, 200], [60, 10, 100], [144, 60, 600], [30, 60, 300]]) {

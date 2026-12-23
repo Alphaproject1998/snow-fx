@@ -81,6 +81,7 @@ Every range accepts a single number or a `[min, max]` pair. All of them can be c
 | Option | Default | Effect |
 |---|---|---|
 | `bounds` | `null` | Element or selector to fill. `null` is the viewport. |
+| `floor` | `null` | How far down the snow goes, in px from the top. `null` is all the way. The same flakes fall in less room, so bring `maxFlakes` down with it. |
 | `zIndex` | `9000` | Stacking of the main canvas. |
 | `behindContent` | `true` | Adds a second canvas beneath page content so snow falls in front of and behind the UI. |
 | `behindZIndex` | `-1` | Stacking of that second canvas. |
@@ -155,7 +156,7 @@ Snow.set({
 | `maxFps` | `0` | Frame rate cap, for saving battery without losing flakes. `0` is as fast as the screen goes. |
 | `targetFps` | `50` | What the governor aims for. Under a `maxFps` cap it aims for the cap instead, if that is lower. |
 | `autoDegrade` | `true` | Sheds flakes when frames run long, creeps back when they recover. |
-| `debug` | `false` | On-canvas fps, flake count and wind readout. |
+| `debug` | `false` | On-canvas fps, flake count and wind readout, and a line where the `floor` is. |
 
 ## API
 

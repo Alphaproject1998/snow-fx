@@ -8,6 +8,7 @@ const Snow = (() => {
 
 	const _defaults = {
 		bounds: null,
+		floor: null,
 		zIndex: 9000,
 		behindContent: true,
 		behindZIndex: -1,
@@ -470,7 +471,8 @@ const Snow = (() => {
 		_rootLeft = rect.left;
 		_rootTop = rect.top;
 		_width = Math.max(1, Math.round(rect.width));
-		_height = Math.max(1, Math.round(rect.height));
+		// The canvas itself ends at the floor, so flakes slide out of sight there the way they do at the bottom of the window
+		_height = Math.max(1, Math.round(Math.min(rect.height, _opts.floor ?? Infinity)));
 
 		// Flakes wrap rather than respawn horizontally,
 		// so a field left at the old size keeps its column and takes a full recycle to spread.
@@ -726,6 +728,7 @@ const Snow = (() => {
 		ctx.fillRect(8 * _dpr, 8 * _dpr, 230 * _dpr, (lines.length * 16 + 8) * _dpr);
 		ctx.fillStyle = '#8ff';
 		lines.forEach((line, i) => ctx.fillText(line, 14 * _dpr, (14 + i * 16) * _dpr));
+		if (_opts.floor !== null) ctx.fillRect(0, (_height - 1) * _dpr, _width * _dpr, _dpr);
 	}
 
 	function _governor(dt) {
@@ -893,6 +896,7 @@ const Snow = (() => {
 			return Number.isFinite(value);
 		}
 		if (key === 'kinds') return Array.isArray(value) && value.every(_isPlain);
+		if (key === 'floor') return value === null || Number.isFinite(value);
 		if (Array.isArray(fallback)) return Array.isArray(value) && value.length > 0 && value.every(Number.isFinite);
 		if (_isPlain(fallback)) return _isPlain(value);
 		if (typeof fallback === 'number') return Number.isFinite(value);
@@ -952,7 +956,7 @@ const Snow = (() => {
 		_updateRanges();
 
 		if (rebuildAtlas || force) _atlasDirty = true;
-		if (hadCanvases && !rebuildCanvas && ('tier' in touched || 'maxDpr' in touched)) _resize();
+		if (hadCanvases && !rebuildCanvas && ('tier' in touched || 'maxDpr' in touched || 'floor' in touched)) _resize();
 		if (rebuildCanvas) {
 			_buildCanvases();
 			_show();

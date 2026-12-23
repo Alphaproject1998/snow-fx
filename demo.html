@@ -176,6 +176,12 @@
 			outline-offset: 2px;
 		}
 
+		.note {
+			margin: 0;
+			color: var(--muted);
+			font-size: 11px;
+		}
+
 		.check {
 			display: flex;
 			align-items: center;
@@ -523,6 +529,11 @@
 		<label for="Opacity">Max opacity <span id="OpacityValue"></span></label>
 		<input type="range" id="Opacity" min="0.1" max="1" step="0.05">
 	</div>
+	<div class="row">
+		<label for="Floor">Floor <span id="FloorValue"></span></label>
+		<input type="range" id="Floor" min="0" max="1500" step="10">
+		<p class="note">The blue line is only on this page, to show where the floor is. It's part of the debug overlay.</p>
+	</div>
 	<label class="check"><input type="checkbox" id="Blur"> Depth blur</label>
 	<label class="check"><input type="checkbox" id="BehindContent"> Layer behind content</label>
 
@@ -659,6 +670,7 @@ Snow.on('degrade', ({scale}) => console.log('shed to', scale));</code></pre>
 		GustStrength: {format: v => v, apply: v => ({gusts: {strength: v}})},
 		MouseStrength: {format: v => v, apply: v => ({mouseWind: {strength: v}})},
 		MouseRadius: {format: v => `${v}px`, apply: v => ({mouseWind: {radius: v}})},
+		Floor: {format: v => v ? `${v}px` : 'off', apply: v => ({floor: v || null})},
 		MaxFps: {opt: 'maxFps', format: v => v || 'off'},
 		Opacity: {format: v => v.toFixed(2), apply: v => ({opacity: [Math.min(0.3, v * 0.4), v]})},
 	};
@@ -694,6 +706,7 @@ Snow.on('degrade', ({scale}) => console.log('shed to', scale));</code></pre>
 		Kind: ['kinds', 'Which sprites are allowed, weighted evenly. Untick the lot and it wraps back round to all of them. Every type costs the same per frame, they all come off one atlas.'],
 		Colour: ['colour', 'Flake colour. A kind can override it for itself.'],
 		Opacity: ['opacity', 'Alpha of the nearest flakes. The depth bands fade back from it.'],
+		Floor: ['floor', 'How far down the snow goes, in px from the top of the window. Off is all the way down.'],
 		Blur: ['blur', 'Pre-blurs the far bands sprites so distance reads as depth. Costs atlas memory, not frame time.'],
 		BehindContent: ['behindContent', 'Adds a second canvas at a negative z-index and moves the far bands into it, so background snow falls behind the page and foreground snow in front.'],
 		Tier: ['tier', 'Quality tier. auto reads the device; the lower tiers cap flake count and pixel ratio.'],
@@ -701,7 +714,7 @@ Snow.on('degrade', ({scale}) => console.log('shed to', scale));</code></pre>
 		AutoDegrade: ['autoDegrade', 'Sheds flakes when fps sits under target and restores them once it recovers.'],
 		PauseWhenHidden: ['pauseWhenHidden', 'Cancels the loop outright while the tab is hidden.'],
 		PauseOnBlur: ['pauseOnBlur', 'Same, but for the window losing focus.'],
-		Debug: ['debug', 'Overlay with fps, live flake count and the degrade scale.'],
+		Debug: ['debug', 'Overlay with fps, live flake count and the degrade scale, and a line where the floor is.'],
 	};
 
 	const kindBoxes = document.querySelectorAll('#Kind input');
@@ -791,6 +804,7 @@ Snow.on('degrade', ({scale}) => console.log('shed to', scale));</code></pre>
 			MouseStrength: opts.mouseWind.strength,
 			MouseRadius: opts.mouseWind.radius,
 			Opacity: opts.opacity[1],
+			Floor: opts.floor ?? 0,
 			MaxFps: opts.maxFps,
 		};
 
