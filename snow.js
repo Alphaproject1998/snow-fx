@@ -1189,7 +1189,8 @@ const Snow = (() => {
 
 	function destroy() {
 		stop({fade: false});
-		document.getElementById('SnowStyles')?.remove();
+		// A second copy, bundled in with something else, shares the one style block
+		if (!document.querySelector('.snowfx-canvas')) document.getElementById('SnowStyles')?.remove();
 		for (const key in _handlers) delete _handlers[key];
 
 		_atlas = null;

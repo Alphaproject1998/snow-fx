@@ -92,7 +92,7 @@ global.document = {
 	hidden: false,
 	createElement: makeElement,
 	getElementById: id => byId[id] ?? null,
-	querySelector: selector => byId[selector.replace('#', '')] ?? null,
+	querySelector: selector => byId[selector.replace('#', '')] ?? bodyChildren.find(el => el.classList.contains(selector.replace('.', ''))) ?? null,
 	addEventListener: (name, fn) => (listeners[name] ??= []).push(fn),
 	removeEventListener: (name, fn) => {
 		const list = listeners[name] ?? [];
@@ -543,6 +543,15 @@ setTimeout(() => {
 	assert.strictEqual(edge('rgba(9, 8, 7, 0.5)'), 'rgba(9, 8, 7, 0)', 'and one with an alpha');
 	assert.strictEqual(edge('oklch(0.9 0.05 240)'), 'oklch(0.9 0.05 240 / 0)', 'and an oklch one');
 	assert.strictEqual(edge('color(srgb 0.8 0.9 1 / 0.5)'), 'color(srgb 0.8 0.9 1 / 0)', 'and one with its alpha after a slash');
+
+	delete require.cache[require.resolve('./snow.js')];
+	const other = require('./snow.js');
+	other.start({fadeIn: 0});
+	Snow.start({fadeIn: 0});
+	Snow.destroy();
+	assert.ok(byId.SnowStyles, 'destroy should leave the styles for another copy that is still running');
+	other.destroy();
+	assert.ok(!byId.SnowStyles, 'and the last one should take them');
 
 	console.log('all checks passed');
 }, 80);
