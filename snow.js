@@ -46,6 +46,7 @@ const Snow = (() => {
 		tier: 'auto',
 		maxDpr: 2,
 		targetFps: 50,
+		maxFps: 0,
 		autoDegrade: true,
 		debug: false,
 	};
@@ -90,6 +91,7 @@ const Snow = (() => {
 	let _paused = false;
 	let _rafId = 0;
 	let _lastTime = 0;
+	let _lastRafTime = 0;
 	let _dirX = 0;
 	let _dirY = 1;
 	let _layerBase = 0;
@@ -722,25 +724,41 @@ const Snow = (() => {
 	}
 
 	function _frame(now) {
-		_rafId = requestAnimationFrame(_frame);
-		const raw = (now - _lastTime) / 1000;
-		// Clamped so a stalled tab or a long task does not teleport the field.
-		// The governor still gets the real interval, or a stall would measure as a comfortably fast frame
-		const dt = Math.min(raw, 0.05);
-		_lastTime = now;
-		if (dt <= 0) return;
-		if (raw < _perf.minDt) _perf.minDt = raw;
-
-		_step(dt);
-		_draw();
-		_governor(raw);
-		if (_handlers.tick) _emit('tick', {dt, fps: _perf.fps});
+	    _rafId = requestAnimationFrame(_frame);
+	
+	    // Measure the browser's actual refresh interval.
+	    const rafRaw = (now - _lastRafTime) / 1000;
+	    _lastRafTime = now;
+	
+	    if (rafRaw <= 0) return;
+	    if (rafRaw < _perf.minDt) _perf.minDt = rafRaw;
+	
+	    // Apply the optional Snow FX frame-rate limit.
+	    const elapsedMs = now - _lastTime;
+	    const maxFps = _opts.maxFps;
+	
+	    if (maxFps > 0 && elapsedMs < (1000 / maxFps)) return;
+	
+	    // Time since the last actual Snow FX frame.
+	    const raw = elapsedMs / 1000;
+	    _lastTime = now;
+	
+	    // Keep the existing safety clamp for long stalls.
+	    const dt = Math.min(raw, 0.05);
+	    if (dt <= 0) return;
+	
+	    _step(dt);
+	    _draw();
+	    _governor(raw);
+	
+	    if (_handlers.tick) _emit('tick', {dt, fps: _perf.fps});
 	}
 
 	function _loopStart() {
-		if (_rafId) return;
-		_lastTime = performance.now();
-		_rafId = requestAnimationFrame(_frame);
+	    if (_rafId) return;
+	    _lastTime = performance.now();
+	    _lastRafTime = _lastTime;
+	    _rafId = requestAnimationFrame(_frame);
 	}
 
 	function _loopStop() {
@@ -835,7 +853,11 @@ const Snow = (() => {
 			const value = source[key];
 			let ok = true;
 
-			if (Array.isArray(fallback)) ok = Array.isArray(value) || Number.isFinite(value);
+			if (key === 'maxFps') {
+			    ok = Number.isFinite(value) && value >= 0;
+			} else if (Array.isArray(fallback)) {
+			    ok = Array.isArray(value) || Number.isFinite(value);
+			}
 			else if (fallback && typeof fallback === 'object') ok = !!value && typeof value === 'object' && !Array.isArray(value);
 			else if (typeof fallback === 'number') ok = Number.isFinite(value);
 			else if (typeof fallback === 'string') ok = typeof value === 'string';
