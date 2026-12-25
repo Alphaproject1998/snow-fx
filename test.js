@@ -544,6 +544,17 @@ setTimeout(() => {
 	assert.strictEqual(edge('oklch(0.9 0.05 240)'), 'oklch(0.9 0.05 240 / 0)', 'and an oklch one');
 	assert.strictEqual(edge('color(srgb 0.8 0.9 1 / 0.5)'), 'color(srgb 0.8 0.9 1 / 0)', 'and one with its alpha after a slash');
 
+	Snow.start({fadeIn: 0});
+	frames(3);
+	drawCalls = 0;
+	frames(1);
+	const usual = drawCalls;
+	fire('resize');
+	drawCalls = 0;
+	frames(1);
+	assert.ok(drawCalls > usual * 1.5, 'a resize clears the canvas after the frame is drawn, so it should be drawn again');
+	Snow.stop({fade: false});
+
 	delete require.cache[require.resolve('./snow.js')];
 	const other = require('./snow.js');
 	other.start({fadeIn: 0});

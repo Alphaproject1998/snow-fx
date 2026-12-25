@@ -464,6 +464,8 @@ const Snow = (() => {
 		_resizePending = requestAnimationFrame(() => {
 			_resizePending = 0;
 			_applyResize();
+			// Sizing a canvas clears it, and this frame has already been drawn by the time a resize gets its turn
+			if (_rafId) _draw();
 		});
 	}
 
