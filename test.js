@@ -9,6 +9,7 @@ let drawCalls = 0;
 let now = 0;
 let rafQueue = [];
 let rafId = 0;
+let gradient = [];
 const byId = {};
 const bodyChildren = [];
 
@@ -17,7 +18,7 @@ function makeContext() {
 		save() {}, restore() {}, translate() {}, setTransform() {},
 		clearRect() {}, fillRect() {}, fillText() {},
 		beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, arc() {}, fill() {},
-		createRadialGradient: () => ({addColorStop() {}}),
+		createRadialGradient: () => ({addColorStop: (at, colour) => gradient.push(colour)}),
 		drawImage(...args) {
 			drawCalls++;
 			if (args.length !== 9) return;
@@ -530,6 +531,18 @@ setTimeout(() => {
 	});
 	frames(3);
 	Snow.stop({fade: false});
+
+	// The browser hands the newer syntaxes back as written, and an alpha put in the wrong place turns a soft flake into a hard disc
+	const edge = colour => {
+		gradient = [];
+		Snow.start({kinds: [{type: 'dot', weight: 1}], colour, fadeIn: 0});
+		Snow.stop({fade: false});
+		return gradient[2];
+	};
+	assert.strictEqual(edge('#102030'), 'rgba(16,32,48,0)', 'a hex colour should fade out to nothing');
+	assert.strictEqual(edge('rgba(9, 8, 7, 0.5)'), 'rgba(9, 8, 7, 0)', 'and one with an alpha');
+	assert.strictEqual(edge('oklch(0.9 0.05 240)'), 'oklch(0.9 0.05 240 / 0)', 'and an oklch one');
+	assert.strictEqual(edge('color(srgb 0.8 0.9 1 / 0.5)'), 'color(srgb 0.8 0.9 1 / 0)', 'and one with its alpha after a slash');
 
 	console.log('all checks passed');
 }, 80);

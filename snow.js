@@ -183,14 +183,16 @@ const Snow = (() => {
 		return value < min ? min : value > max ? max : value;
 	}
 
-	// fillStyle hands back #rrggbb or rgba() whatever went in, so the CSS colour syntaxes parse themselves
+	// fillStyle hands back #rrggbb or rgba() for the older CSS colour syntaxes, so they parse themselves
 	function _transparent(ctx, colour) {
 		const previous = ctx.fillStyle;
 		ctx.fillStyle = colour;
 		const value = ctx.fillStyle;
 		ctx.fillStyle = previous;
 		if (typeof value !== 'string') return 'rgba(255,255,255,0)';
-		if (value[0] !== '#') return value.replace(/[\d.]+\s*\)$/, '0)');
+		if (value.startsWith('rgba')) return value.replace(/[\d.]+\s*\)$/, '0)');
+		// oklch(), color() and the rest come back as they are, with the alpha after a slash if they have one at all
+		if (value[0] !== '#') return value.replace(/\s*(\/[^)]*)?\)$/, ' / 0)');
 		return `rgba(${parseInt(value.slice(1, 3), 16)},${parseInt(value.slice(3, 5), 16)},${parseInt(value.slice(5, 7), 16)},0)`;
 	}
 
