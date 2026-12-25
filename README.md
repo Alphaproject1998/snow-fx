@@ -58,7 +58,7 @@ toggleButton.addEventListener('click', () => Snow.toggle());
 
 ## Browser support
 
-Anything with `<canvas>`, `requestAnimationFrame` and `ResizeObserver`, which is every browser released since 2020. Scoped snow is the only part that needs `ResizeObserver`.
+Every browser since early 2020: Chrome and Edge 80, Firefox 74, Safari 13.1.
 
 ## Presets
 

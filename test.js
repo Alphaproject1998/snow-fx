@@ -174,6 +174,7 @@ const source = require('fs').readFileSync(require('path').join(__dirname, 'snow.
 assert.ok(!/[^\x00-\x7f]/.test(source), 'snow.js should stay plain ASCII');
 const banner = source.match(/snow-fx v(\S+)/)[1];
 assert.strictEqual(Snow.debugInfo().version, banner, 'debugInfo should report the version in the banner');
+assert.ok(!/\?\?=|\|\|=|&&=/.test(source), 'logical assignment is newer than the browsers in the README and the node in package.json');
 
 const looped = {nodeType: 1, nodeName: 'DIV', id: 'Hero'};
 looped.self = looped;

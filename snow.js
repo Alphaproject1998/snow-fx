@@ -1145,7 +1145,8 @@ const Snow = (() => {
 	}
 
 	function on(name, fn) {
-		(_handlers[name] ??= []).push(fn);
+		if (!_handlers[name]) _handlers[name] = [];
+		_handlers[name].push(fn);
 		return api;
 	}
 
