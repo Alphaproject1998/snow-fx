@@ -1,5 +1,5 @@
 /*!
- * snow-fx v0.1.0
+ * snow-fx v0.1.1
  * https://github.com/Alphaproject1998/snow-fx
  * (c) 2026 Jack Briggs (Alphaproject) - MIT License
  */
@@ -69,7 +69,7 @@ const Snow = (() => {
 		image: {variants: 1, src: null, size: null, speed: null, opacity: null, spin: null},
 	};
 
-	const VERSION = '0.1.0';
+	const VERSION = '0.1.1';
 	const MAX_WARNINGS = 20;
 	const RANGES = new Set(['speed', 'size', 'spin', 'opacity', 'amount', 'interval']);
 	const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';

@@ -1,6 +1,6 @@
 {
 	"name": "snow-fx",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Configurable canvas snowfall for the browser: flake shapes, depth layers, wind and gusts, pointer interaction. No dependencies.",
 	"main": "snow.js",
 	"browser": "snow.js",
